@@ -1,0 +1,663 @@
+Date,Voucher No,Voucher Type,Account,Party,Narration,Debit,Credit
+02-04-2025,PUR-0013,Purchase,Purchase Account,Kaveri Components,Raw material,376164.25,0
+02-04-2025,PUR-0013,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,376164.25
+03-04-2025,PAY-0026,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+03-04-2025,PAY-0026,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+04-04-2025,SAL-0003,Sales,Sundry Debtors,Nexa Traders,Goods sold,189752.50,0
+04-04-2025,SAL-0003,Sales,Sales Account,Nexa Traders,Goods sold,0,189752.50
+04-04-2025,SAL-0007,Sales,Sundry Debtors,Nexa Traders,Goods sold,372346.50,0
+04-04-2025,SAL-0007,Sales,Sales Account,Nexa Traders,Goods sold,0,372346.50
+07-04-2025,PAY-0024,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,357834.00,0
+07-04-2025,PAY-0024,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,357834.00
+07-04-2025,PAY-0027,Payment,Travelling Expenses,,Local travel,5065.00,0
+07-04-2025,PAY-0027,Payment,Cash,,Local travel,0,5065.00
+07-04-2025,REC-0017,Receipt,HDFC Bank,Orbit Retail,Received against bills,659076.00,0
+07-04-2025,REC-0017,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,659076.00
+08-04-2025,SAL-0001,Sales,Sundry Debtors,Citywide Mart,Goods sold,270273.50,0
+08-04-2025,SAL-0001,Sales,Sales Account,Citywide Mart,Goods sold,0,270273.50
+08-04-2025,SAL-0002,Sales,Sundry Debtors,Citywide Mart,Goods sold,250610.50,0
+08-04-2025,SAL-0002,Sales,Sales Account,Citywide Mart,Goods sold,0,250610.50
+08-04-2025,SAL-0005,Sales,Sundry Debtors,Orbit Retail,Goods sold,415134.50,0
+08-04-2025,SAL-0005,Sales,Sales Account,Orbit Retail,Goods sold,0,415134.50
+09-04-2025,PUR-0015,Purchase,Purchase Account,Sahyadri Metals,Raw material,370198.25,0
+09-04-2025,PUR-0015,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,370198.25
+14-04-2025,SAL-0009,Sales,Sundry Debtors,Nexa Traders,Goods sold,231067.50,0
+14-04-2025,SAL-0009,Sales,Sales Account,Nexa Traders,Goods sold,0,231067.50
+17-04-2025,PAY-0023,Payment,Sundry Creditors,Kaveri Components,Paid against bills,331865.00,0
+17-04-2025,PAY-0023,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,331865.00
+18-04-2025,PUR-0014,Purchase,Purchase Account,Kaveri Components,Raw material,252594.25,0
+18-04-2025,PUR-0014,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,252594.25
+19-04-2025,PUR-0012,Purchase,Purchase Account,Sahyadri Metals,Raw material,329602.25,0
+19-04-2025,PUR-0012,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,329602.25
+21-04-2025,PUR-0011,Purchase,Purchase Account,Kaveri Components,Raw material,237629.25,0
+21-04-2025,PUR-0011,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,237629.25
+21-04-2025,REC-0020,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,442000.00,0
+21-04-2025,REC-0020,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,442000.00
+23-04-2025,REC-0018,Receipt,HDFC Bank,Orbit Retail,Received against bills,475282.00,0
+23-04-2025,REC-0018,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,475282.00
+23-04-2025,SAL-0004,Sales,Sundry Debtors,Orbit Retail,Goods sold,191761.50,0
+23-04-2025,SAL-0004,Sales,Sales Account,Orbit Retail,Goods sold,0,191761.50
+24-04-2025,PAY-0021,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,275546.00,0
+24-04-2025,PAY-0021,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,275546.00
+24-04-2025,PUR-0010,Purchase,Purchase Account,Sahyadri Metals,Raw material,227666.25,0
+24-04-2025,PUR-0010,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,227666.25
+25-04-2025,REC-0016,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,654723.00,0
+25-04-2025,REC-0016,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,654723.00
+25-04-2025,REC-0019,Receipt,HDFC Bank,Orbit Retail,Received against bills,628920.00,0
+25-04-2025,REC-0019,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,628920.00
+26-04-2025,PAY-0022,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,307259.00,0
+26-04-2025,PAY-0022,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,307259.00
+29-04-2025,SAL-0008,Sales,Sundry Debtors,Nexa Traders,Goods sold,271334.50,0
+29-04-2025,SAL-0008,Sales,Sales Account,Nexa Traders,Goods sold,0,271334.50
+30-04-2025,PAY-0025,Payment,Salaries,,Salaries for the month,412350.00,0
+30-04-2025,PAY-0025,Payment,HDFC Bank,,Salaries for the month,0,412350.00
+30-04-2025,SAL-0006,Sales,Sundry Debtors,Citywide Mart,Goods sold,367220.50,0
+30-04-2025,SAL-0006,Sales,Sales Account,Citywide Mart,Goods sold,0,367220.50
+02-05-2025,SAL-0032,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,328076.50,0
+02-05-2025,SAL-0032,Sales,Sales Account,Bluepeak Stores,Goods sold,0,328076.50
+03-05-2025,PAY-0049,Payment,Sundry Creditors,Kaveri Components,Paid against bills,273310.00,0
+03-05-2025,PAY-0049,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,273310.00
+03-05-2025,PAY-0053,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+03-05-2025,PAY-0053,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+03-05-2025,SAL-0036,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,493831.50,0
+03-05-2025,SAL-0036,Sales,Sales Account,Bluepeak Stores,Goods sold,0,493831.50
+05-05-2025,PUR-0040,Purchase,Purchase Account,Sahyadri Metals,Raw material,254434.25,0
+05-05-2025,PUR-0040,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,254434.25
+05-05-2025,REC-0043,Receipt,HDFC Bank,Orbit Retail,Received against bills,374246.00,0
+05-05-2025,REC-0043,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,374246.00
+07-05-2025,PAY-0054,Payment,Travelling Expenses,,Local travel,4213.00,0
+07-05-2025,PAY-0054,Payment,Cash,,Local travel,0,4213.00
+08-05-2025,REC-0046,Receipt,HDFC Bank,Orbit Retail,Received against bills,675110.00,0
+08-05-2025,REC-0046,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,675110.00
+09-05-2025,PUR-0039,Purchase,Purchase Account,Kaveri Components,Raw material,176168.25,0
+09-05-2025,PUR-0039,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,176168.25
+09-05-2025,REC-0045,Receipt,HDFC Bank,Orbit Retail,Received against bills,685196.00,0
+09-05-2025,REC-0045,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,685196.00
+10-05-2025,SAL-0033,Sales,Sundry Debtors,Nexa Traders,Goods sold,345824.50,0
+10-05-2025,SAL-0033,Sales,Sales Account,Nexa Traders,Goods sold,0,345824.50
+13-05-2025,PAY-0048,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,231676.00,0
+13-05-2025,PAY-0048,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,231676.00
+13-05-2025,PUR-0037,Purchase,Purchase Account,Triveni Plastics,Raw material,248825.25,0
+13-05-2025,PUR-0037,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,248825.25
+15-05-2025,SAL-0035,Sales,Sundry Debtors,Citywide Mart,Goods sold,268433.50,0
+15-05-2025,SAL-0035,Sales,Sales Account,Citywide Mart,Goods sold,0,268433.50
+17-05-2025,PAY-0050,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,364819.00,0
+17-05-2025,PAY-0050,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,364819.00
+17-05-2025,SAL-0029,Sales,Sundry Debtors,Orbit Retail,Goods sold,430369.50,0
+17-05-2025,SAL-0029,Sales,Sales Account,Orbit Retail,Goods sold,0,430369.50
+19-05-2025,PAY-0051,Payment,Sundry Creditors,Kaveri Components,Paid against bills,365880.00,0
+19-05-2025,PAY-0051,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,365880.00
+20-05-2025,SAL-0030,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,371005.50,0
+20-05-2025,SAL-0030,Sales,Sales Account,Bluepeak Stores,Goods sold,0,371005.50
+21-05-2025,PUR-0038,Purchase,Purchase Account,Sahyadri Metals,Raw material,322676.25,0
+21-05-2025,PUR-0038,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,322676.25
+21-05-2025,PUR-0041,Purchase,Purchase Account,Triveni Plastics,Raw material,344343.25,0
+21-05-2025,PUR-0041,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,344343.25
+21-05-2025,PUR-0042,Purchase,Purchase Account,Sahyadri Metals,Raw material,195615.25,0
+21-05-2025,PUR-0042,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,195615.25
+23-05-2025,SAL-0034,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,423662.50,0
+23-05-2025,SAL-0034,Sales,Sales Account,Bluepeak Stores,Goods sold,0,423662.50
+26-05-2025,SAL-0028,Sales,Sundry Debtors,Nexa Traders,Goods sold,426300.50,0
+26-05-2025,SAL-0028,Sales,Sales Account,Nexa Traders,Goods sold,0,426300.50
+27-05-2025,SAL-0031,Sales,Sundry Debtors,Nexa Traders,Goods sold,390336.50,0
+27-05-2025,SAL-0031,Sales,Sales Account,Nexa Traders,Goods sold,0,390336.50
+30-05-2025,REC-0044,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,517277.00,0
+30-05-2025,REC-0044,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,517277.00
+31-05-2025,PAY-0052,Payment,Salaries,,Salaries for the month,413850.00,0
+31-05-2025,PAY-0052,Payment,HDFC Bank,,Salaries for the month,0,413850.00
+31-05-2025,REC-0047,Receipt,HDFC Bank,Orbit Retail,Received against bills,652403.00,0
+31-05-2025,REC-0047,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,652403.00
+04-06-2025,PAY-0080,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+04-06-2025,PAY-0080,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+04-06-2025,SAL-0055,Sales,Sundry Debtors,Citywide Mart,Goods sold,487311.50,0
+04-06-2025,SAL-0055,Sales,Sales Account,Citywide Mart,Goods sold,0,487311.50
+06-06-2025,SAL-0059,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,499318.50,0
+06-06-2025,SAL-0059,Sales,Sales Account,Bluepeak Stores,Goods sold,0,499318.50
+07-06-2025,PAY-0081,Payment,Travelling Expenses,,Local travel,5226.00,0
+07-06-2025,PAY-0081,Payment,Cash,,Local travel,0,5226.00
+07-06-2025,PUR-0068,Purchase,Purchase Account,Sahyadri Metals,Raw material,165915.25,0
+07-06-2025,PUR-0068,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,165915.25
+07-06-2025,REC-0072,Receipt,HDFC Bank,Orbit Retail,Received against bills,465172.00,0
+07-06-2025,REC-0072,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,465172.00
+10-06-2025,SAL-0058,Sales,Sundry Debtors,Nexa Traders,Goods sold,424876.50,0
+10-06-2025,SAL-0058,Sales,Sales Account,Nexa Traders,Goods sold,0,424876.50
+10-06-2025,SAL-0061,Sales,Sundry Debtors,Nexa Traders,Goods sold,289020.50,0
+10-06-2025,SAL-0061,Sales,Sales Account,Nexa Traders,Goods sold,0,289020.50
+11-06-2025,REC-0074,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,374937.00,0
+11-06-2025,REC-0074,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,374937.00
+12-06-2025,PAY-0077,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,418924.00,0
+12-06-2025,PAY-0077,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,418924.00
+17-06-2025,PAY-0078,Payment,Sundry Creditors,Kaveri Components,Paid against bills,313883.00,0
+17-06-2025,PAY-0078,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,313883.00
+17-06-2025,PUR-0065,Purchase,Purchase Account,Kaveri Components,Raw material,202464.25,0
+17-06-2025,PUR-0065,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,202464.25
+19-06-2025,REC-0070,Receipt,HDFC Bank,Orbit Retail,Received against bills,356584.00,0
+19-06-2025,REC-0070,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,356584.00
+20-06-2025,SAL-0057,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,489127.50,0
+20-06-2025,SAL-0057,Sales,Sales Account,Bluepeak Stores,Goods sold,0,489127.50
+23-06-2025,PUR-0067,Purchase,Purchase Account,Sahyadri Metals,Raw material,259715.25,0
+23-06-2025,PUR-0067,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,259715.25
+24-06-2025,SAL-0060,Sales,Sundry Debtors,Citywide Mart,Goods sold,397643.50,0
+24-06-2025,SAL-0060,Sales,Sales Account,Citywide Mart,Goods sold,0,397643.50
+25-06-2025,PAY-0076,Payment,Sundry Creditors,Kaveri Components,Paid against bills,210503.00,0
+25-06-2025,PAY-0076,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,210503.00
+25-06-2025,PUR-0064,Purchase,Purchase Account,Kaveri Components,Raw material,216193.25,0
+25-06-2025,PUR-0064,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,216193.25
+25-06-2025,REC-0071,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,479491.00,0
+25-06-2025,REC-0071,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,479491.00
+25-06-2025,REC-0073,Receipt,HDFC Bank,Orbit Retail,Received against bills,551574.00,0
+25-06-2025,REC-0073,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,551574.00
+26-06-2025,PUR-0066,Purchase,Purchase Account,Sahyadri Metals,Raw material,166000.25,0
+26-06-2025,PUR-0066,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,166000.25
+26-06-2025,SAL-0056,Sales,Sundry Debtors,Citywide Mart,Goods sold,377027.50,0
+26-06-2025,SAL-0056,Sales,Sales Account,Citywide Mart,Goods sold,0,377027.50
+27-06-2025,PUR-0069,Purchase,Purchase Account,Sahyadri Metals,Raw material,164143.25,0
+27-06-2025,PUR-0069,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,164143.25
+28-06-2025,PAY-0075,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,404012.00,0
+28-06-2025,PAY-0075,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,404012.00
+28-06-2025,SAL-0062,Sales,Sundry Debtors,Citywide Mart,Goods sold,237693.50,0
+28-06-2025,SAL-0062,Sales,Sales Account,Citywide Mart,Goods sold,0,237693.50
+28-06-2025,SAL-0063,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,335280.50,0
+28-06-2025,SAL-0063,Sales,Sales Account,Bluepeak Stores,Goods sold,0,335280.50
+30-06-2025,PAY-0079,Payment,Salaries,,Salaries for the month,415350.00,0
+30-06-2025,PAY-0079,Payment,HDFC Bank,,Salaries for the month,0,415350.00
+03-07-2025,PAY-0107,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+03-07-2025,PAY-0107,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+03-07-2025,REC-0099,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,442845.00,0
+03-07-2025,REC-0099,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,442845.00
+04-07-2025,PAY-0103,Payment,Sundry Creditors,Kaveri Components,Paid against bills,254662.00,0
+04-07-2025,PAY-0103,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,254662.00
+05-07-2025,PAY-0104,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,376532.00,0
+05-07-2025,PAY-0104,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,376532.00
+05-07-2025,PUR-0092,Purchase,Purchase Account,Sahyadri Metals,Raw material,181049.25,0
+05-07-2025,PUR-0092,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,181049.25
+07-07-2025,PAY-0108,Payment,Travelling Expenses,,Local travel,4177.00,0
+07-07-2025,PAY-0108,Payment,Cash,,Local travel,0,4177.00
+10-07-2025,PUR-0093,Purchase,Purchase Account,Kaveri Components,Raw material,177903.25,0
+10-07-2025,PUR-0093,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,177903.25
+10-07-2025,PUR-0096,Purchase,Purchase Account,Triveni Plastics,Raw material,323006.25,0
+10-07-2025,PUR-0096,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,323006.25
+12-07-2025,PUR-0091,Purchase,Purchase Account,Sahyadri Metals,Raw material,324866.25,0
+12-07-2025,PUR-0091,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,324866.25
+14-07-2025,PUR-0094,Purchase,Purchase Account,Sahyadri Metals,Raw material,269564.25,0
+14-07-2025,PUR-0094,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,269564.25
+14-07-2025,SAL-0087,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,340520.50,0
+14-07-2025,SAL-0087,Sales,Sales Account,Bluepeak Stores,Goods sold,0,340520.50
+15-07-2025,SAL-0082,Sales,Sundry Debtors,Citywide Mart,Goods sold,183751.50,0
+15-07-2025,SAL-0082,Sales,Sales Account,Citywide Mart,Goods sold,0,183751.50
+17-07-2025,PUR-0095,Purchase,Purchase Account,Sahyadri Metals,Raw material,318908.25,0
+17-07-2025,PUR-0095,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,318908.25
+17-07-2025,REC-0098,Receipt,HDFC Bank,Orbit Retail,Received against bills,560829.00,0
+17-07-2025,REC-0098,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,560829.00
+17-07-2025,REC-0100,Receipt,HDFC Bank,Orbit Retail,Received against bills,467357.00,0
+17-07-2025,REC-0100,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,467357.00
+17-07-2025,SAL-0086,Sales,Sundry Debtors,Nexa Traders,Goods sold,447407.50,0
+17-07-2025,SAL-0086,Sales,Sales Account,Nexa Traders,Goods sold,0,447407.50
+19-07-2025,PAY-0102,Payment,Sundry Creditors,Kaveri Components,Paid against bills,240128.00,0
+19-07-2025,PAY-0102,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,240128.00
+19-07-2025,REC-0101,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,339725.00,0
+19-07-2025,REC-0101,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,339725.00
+19-07-2025,SAL-0085,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,384229.50,0
+19-07-2025,SAL-0085,Sales,Sales Account,Bluepeak Stores,Goods sold,0,384229.50
+21-07-2025,SAL-0088,Sales,Sundry Debtors,Orbit Retail,Goods sold,493714.50,0
+21-07-2025,SAL-0088,Sales,Sales Account,Orbit Retail,Goods sold,0,493714.50
+23-07-2025,SAL-0089,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,514135.50,0
+23-07-2025,SAL-0089,Sales,Sales Account,Bluepeak Stores,Goods sold,0,514135.50
+24-07-2025,PAY-0105,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,376110.00,0
+24-07-2025,PAY-0105,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,376110.00
+25-07-2025,SAL-0083,Sales,Sundry Debtors,Nexa Traders,Goods sold,517748.50,0
+25-07-2025,SAL-0083,Sales,Sales Account,Nexa Traders,Goods sold,0,517748.50
+30-07-2025,SAL-0084,Sales,Sundry Debtors,Orbit Retail,Goods sold,411011.50,0
+30-07-2025,SAL-0084,Sales,Sales Account,Orbit Retail,Goods sold,0,411011.50
+30-07-2025,SAL-0090,Sales,Sundry Debtors,Orbit Retail,Goods sold,194230.50,0
+30-07-2025,SAL-0090,Sales,Sales Account,Orbit Retail,Goods sold,0,194230.50
+31-07-2025,PAY-0106,Payment,Salaries,,Salaries for the month,416850.00,0
+31-07-2025,PAY-0106,Payment,HDFC Bank,,Salaries for the month,0,416850.00
+31-07-2025,REC-0097,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,487483.00,0
+31-07-2025,REC-0097,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,487483.00
+02-08-2025,PUR-0122,Purchase,Purchase Account,Sahyadri Metals,Raw material,320619.25,0
+02-08-2025,PUR-0122,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,320619.25
+02-08-2025,SAL-0114,Sales,Sundry Debtors,Nexa Traders,Goods sold,462259.50,0
+02-08-2025,SAL-0114,Sales,Sales Account,Nexa Traders,Goods sold,0,462259.50
+04-08-2025,PAY-0134,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+04-08-2025,PAY-0134,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+05-08-2025,REC-0128,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,316832.00,0
+05-08-2025,REC-0128,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,316832.00
+06-08-2025,PAY-0129,Payment,Sundry Creditors,Kaveri Components,Paid against bills,404157.00,0
+06-08-2025,PAY-0129,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,404157.00
+07-08-2025,PAY-0135,Payment,Travelling Expenses,,Local travel,8328.00,0
+07-08-2025,PAY-0135,Payment,Cash,,Local travel,0,8328.00
+07-08-2025,REC-0127,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,431828.00,0
+07-08-2025,REC-0127,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,431828.00
+11-08-2025,REC-0126,Receipt,HDFC Bank,Orbit Retail,Received against bills,309335.00,0
+11-08-2025,REC-0126,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,309335.00
+11-08-2025,SAL-0112,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,370076.50,0
+11-08-2025,SAL-0112,Sales,Sales Account,Bluepeak Stores,Goods sold,0,370076.50
+11-08-2025,SAL-0117,Sales,Sundry Debtors,Orbit Retail,Goods sold,279028.50,0
+11-08-2025,SAL-0117,Sales,Sales Account,Orbit Retail,Goods sold,0,279028.50
+13-08-2025,SAL-0109,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,356967.50,0
+13-08-2025,SAL-0109,Sales,Sales Account,Bluepeak Stores,Goods sold,0,356967.50
+14-08-2025,PAY-9001,Payment,Repairs,Sigma Engineering,Machine repair,148500.00,0
+14-08-2025,PAY-9001,Payment,HDFC Bank,Sigma Engineering,Machine repair,0,148500.00
+14-08-2025,PAY-9002,Payment,Repairs,Sigma Engineering,Machine repair,148500.00,0
+14-08-2025,PAY-9002,Payment,HDFC Bank,Sigma Engineering,Machine repair,0,148500.00
+14-08-2025,SAL-0111,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,345419.50,0
+14-08-2025,SAL-0111,Sales,Sales Account,Bluepeak Stores,Goods sold,0,345419.50
+16-08-2025,PUR-0120,Purchase,Purchase Account,Kaveri Components,Raw material,202056.25,0
+16-08-2025,PUR-0120,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,202056.25
+18-08-2025,PAY-0130,Payment,Sundry Creditors,Kaveri Components,Paid against bills,275158.00,0
+18-08-2025,PAY-0130,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,275158.00
+18-08-2025,REC-0124,Receipt,HDFC Bank,Orbit Retail,Received against bills,374725.00,0
+18-08-2025,REC-0124,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,374725.00
+18-08-2025,SAL-0110,Sales,Sundry Debtors,Orbit Retail,Goods sold,320014.50,0
+18-08-2025,SAL-0110,Sales,Sales Account,Orbit Retail,Goods sold,0,320014.50
+21-08-2025,PUR-0121,Purchase,Purchase Account,Sahyadri Metals,Raw material,204137.25,0
+21-08-2025,PUR-0121,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,204137.25
+22-08-2025,PUR-0118,Purchase,Purchase Account,Kaveri Components,Raw material,309106.25,0
+22-08-2025,PUR-0118,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,309106.25
+23-08-2025,REC-0125,Receipt,HDFC Bank,Orbit Retail,Received against bills,362499.00,0
+23-08-2025,REC-0125,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,362499.00
+25-08-2025,PUR-0119,Purchase,Purchase Account,Sahyadri Metals,Raw material,242556.25,0
+25-08-2025,PUR-0119,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,242556.25
+25-08-2025,SAL-0113,Sales,Sundry Debtors,Orbit Retail,Goods sold,425250.50,0
+25-08-2025,SAL-0113,Sales,Sales Account,Orbit Retail,Goods sold,0,425250.50
+26-08-2025,PUR-0123,Purchase,Purchase Account,Sahyadri Metals,Raw material,337847.25,0
+26-08-2025,PUR-0123,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,337847.25
+27-08-2025,PAY-0131,Payment,Sundry Creditors,Kaveri Components,Paid against bills,243133.00,0
+27-08-2025,PAY-0131,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,243133.00
+29-08-2025,SAL-0116,Sales,Sundry Debtors,Citywide Mart,Goods sold,203616.50,0
+29-08-2025,SAL-0116,Sales,Sales Account,Citywide Mart,Goods sold,0,203616.50
+30-08-2025,PAY-0132,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,388934.00,0
+30-08-2025,PAY-0132,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,388934.00
+30-08-2025,PAY-0133,Payment,Salaries,,Salaries for the month,418350.00,0
+30-08-2025,PAY-0133,Payment,HDFC Bank,,Salaries for the month,0,418350.00
+30-08-2025,SAL-0115,Sales,Sundry Debtors,Nexa Traders,Goods sold,314464.50,0
+30-08-2025,SAL-0115,Sales,Sales Account,Nexa Traders,Goods sold,0,314464.50
+02-09-2025,PUR-0148,Purchase,Purchase Account,Kaveri Components,Raw material,260314.25,0
+02-09-2025,PUR-0148,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,260314.25
+02-09-2025,SAL-0136,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,487751.50,0
+02-09-2025,SAL-0136,Sales,Sales Account,Bluepeak Stores,Goods sold,0,487751.50
+03-09-2025,PAY-0161,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+03-09-2025,PAY-0161,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+03-09-2025,SAL-0137,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,215744.50,0
+03-09-2025,SAL-0137,Sales,Sales Account,Bluepeak Stores,Goods sold,0,215744.50
+05-09-2025,REC-0155,Receipt,HDFC Bank,Orbit Retail,Received against bills,381553.00,0
+05-09-2025,REC-0155,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,381553.00
+06-09-2025,PAY-0162,Payment,Travelling Expenses,,Local travel,4058.00,0
+06-09-2025,PAY-0162,Payment,Cash,,Local travel,0,4058.00
+08-09-2025,PUR-0150,Purchase,Purchase Account,Kaveri Components,Raw material,306059.25,0
+08-09-2025,PUR-0150,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,306059.25
+09-09-2025,PAY-0157,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,200277.00,0
+09-09-2025,PAY-0157,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,200277.00
+09-09-2025,REC-0153,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,663340.00,0
+09-09-2025,REC-0153,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,663340.00
+10-09-2025,SAL-0140,Sales,Sundry Debtors,Orbit Retail,Goods sold,511239.50,0
+10-09-2025,SAL-0140,Sales,Sales Account,Orbit Retail,Goods sold,0,511239.50
+13-09-2025,PAY-0158,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,358955.00,0
+13-09-2025,PAY-0158,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,358955.00
+13-09-2025,PUR-0145,Purchase,Purchase Account,Triveni Plastics,Raw material,182814.25,0
+13-09-2025,PUR-0145,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,182814.25
+17-09-2025,PUR-0149,Purchase,Purchase Account,Sahyadri Metals,Raw material,237525.25,0
+17-09-2025,PUR-0149,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,237525.25
+19-09-2025,REC-0154,Receipt,HDFC Bank,Orbit Retail,Received against bills,371334.00,0
+19-09-2025,REC-0154,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,371334.00
+20-09-2025,REC-0151,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,571103.00,0
+20-09-2025,REC-0151,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,571103.00
+20-09-2025,SAL-0138,Sales,Sundry Debtors,Nexa Traders,Goods sold,368561.50,0
+20-09-2025,SAL-0138,Sales,Sales Account,Nexa Traders,Goods sold,0,368561.50
+22-09-2025,SAL-0141,Sales,Sundry Debtors,Nexa Traders,Goods sold,508713.50,0
+22-09-2025,SAL-0141,Sales,Sales Account,Nexa Traders,Goods sold,0,508713.50
+22-09-2025,SAL-0143,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,387065.50,0
+22-09-2025,SAL-0143,Sales,Sales Account,Bluepeak Stores,Goods sold,0,387065.50
+23-09-2025,SAL-0139,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,469194.50,0
+23-09-2025,SAL-0139,Sales,Sales Account,Bluepeak Stores,Goods sold,0,469194.50
+27-09-2025,SAL-0142,Sales,Sundry Debtors,Citywide Mart,Goods sold,404727.50,0
+27-09-2025,SAL-0142,Sales,Sales Account,Citywide Mart,Goods sold,0,404727.50
+27-09-2025,SAL-0144,Sales,Sundry Debtors,Nexa Traders,Goods sold,293773.50,0
+27-09-2025,SAL-0144,Sales,Sales Account,Nexa Traders,Goods sold,0,293773.50
+29-09-2025,PAY-0156,Payment,Sundry Creditors,Kaveri Components,Paid against bills,281206.00,0
+29-09-2025,PAY-0156,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,281206.00
+29-09-2025,PUR-0146,Purchase,Purchase Account,Sahyadri Metals,Raw material,326631.25,0
+29-09-2025,PUR-0146,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,326631.25
+29-09-2025,PUR-0147,Purchase,Purchase Account,Kaveri Components,Raw material,327132.25,0
+29-09-2025,PUR-0147,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,327132.25
+29-09-2025,REC-0152,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,574416.00,0
+29-09-2025,REC-0152,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,574416.00
+30-09-2025,PAY-0159,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,389806.00,0
+30-09-2025,PAY-0159,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,389806.00
+30-09-2025,PAY-0160,Payment,Salaries,,Salaries for the month,419850.00,0
+30-09-2025,PAY-0160,Payment,HDFC Bank,,Salaries for the month,0,419850.00
+01-10-2025,PUR-0172,Purchase,Purchase Account,Sahyadri Metals,Raw material,260843.25,0
+01-10-2025,PUR-0172,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,260843.25
+01-10-2025,REC-0180,Receipt,HDFC Bank,Orbit Retail,Received against bills,282949.00,0
+01-10-2025,REC-0180,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,282949.00
+01-10-2025,SAL-0171,Sales,Sundry Debtors,Orbit Retail,Goods sold,407784.50,0
+01-10-2025,SAL-0171,Sales,Sales Account,Orbit Retail,Goods sold,0,407784.50
+02-10-2025,REC-0179,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,410776.00,0
+02-10-2025,REC-0179,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,410776.00
+02-10-2025,REC-0182,Receipt,HDFC Bank,Orbit Retail,Received against bills,376729.00,0
+02-10-2025,REC-0182,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,376729.00
+03-10-2025,PAY-0188,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+03-10-2025,PAY-0188,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+06-10-2025,PUR-0175,Purchase,Purchase Account,Sahyadri Metals,Raw material,243473.25,0
+06-10-2025,PUR-0175,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,243473.25
+06-10-2025,SAL-0168,Sales,Sundry Debtors,Nexa Traders,Goods sold,380756.50,0
+06-10-2025,SAL-0168,Sales,Sales Account,Nexa Traders,Goods sold,0,380756.50
+07-10-2025,PAY-0189,Payment,Travelling Expenses,,Local travel,3352.00,0
+07-10-2025,PAY-0189,Payment,Cash,,Local travel,0,3352.00
+09-10-2025,SAL-0167,Sales,Sundry Debtors,Nexa Traders,Goods sold,281620.50,0
+09-10-2025,SAL-0167,Sales,Sales Account,Nexa Traders,Goods sold,0,281620.50
+10-10-2025,PAY-9007,Payment,Advance to Suppliers,Meera Holdings,Advance,500000.00,0
+10-10-2025,PAY-9007,Payment,HDFC Bank,Meera Holdings,Advance,0,500000.00
+11-10-2025,PUR-0174,Purchase,Purchase Account,Triveni Plastics,Raw material,183269.25,0
+11-10-2025,PUR-0174,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,183269.25
+11-10-2025,SAL-0163,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,299815.50,0
+11-10-2025,SAL-0163,Sales,Sales Account,Bluepeak Stores,Goods sold,0,299815.50
+16-10-2025,PUR-0176,Purchase,Purchase Account,Triveni Plastics,Raw material,274293.25,0
+16-10-2025,PUR-0176,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,274293.25
+16-10-2025,PUR-0177,Purchase,Purchase Account,Kaveri Components,Raw material,209544.25,0
+16-10-2025,PUR-0177,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,209544.25
+18-10-2025,PAY-0184,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,285687.00,0
+18-10-2025,PAY-0184,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,285687.00
+20-10-2025,REC-0178,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,674850.00,0
+20-10-2025,REC-0178,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,674850.00
+21-10-2025,PUR-0173,Purchase,Purchase Account,Triveni Plastics,Raw material,261375.25,0
+21-10-2025,PUR-0173,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,261375.25
+21-10-2025,REC-0181,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,452846.00,0
+21-10-2025,REC-0181,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,452846.00
+21-10-2025,SAL-0165,Sales,Sundry Debtors,Nexa Traders,Goods sold,515909.50,0
+21-10-2025,SAL-0165,Sales,Sales Account,Nexa Traders,Goods sold,0,515909.50
+22-10-2025,PAY-0183,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,221445.00,0
+22-10-2025,PAY-0183,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,221445.00
+23-10-2025,SAL-0169,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,218680.50,0
+23-10-2025,SAL-0169,Sales,Sales Account,Bluepeak Stores,Goods sold,0,218680.50
+24-10-2025,SAL-0166,Sales,Sundry Debtors,Nexa Traders,Goods sold,182400.50,0
+24-10-2025,SAL-0166,Sales,Sales Account,Nexa Traders,Goods sold,0,182400.50
+25-10-2025,PAY-0186,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,350104.00,0
+25-10-2025,PAY-0186,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,350104.00
+25-10-2025,SAL-0164,Sales,Sundry Debtors,Citywide Mart,Goods sold,195935.50,0
+25-10-2025,SAL-0164,Sales,Sales Account,Citywide Mart,Goods sold,0,195935.50
+29-10-2025,SAL-0170,Sales,Sundry Debtors,Nexa Traders,Goods sold,279362.50,0
+29-10-2025,SAL-0170,Sales,Sales Account,Nexa Traders,Goods sold,0,279362.50
+31-10-2025,PAY-0185,Payment,Sundry Creditors,Kaveri Components,Paid against bills,393453.00,0
+31-10-2025,PAY-0185,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,393453.00
+31-10-2025,PAY-0187,Payment,Salaries,,Salaries for the month,421350.00,0
+31-10-2025,PAY-0187,Payment,HDFC Bank,,Salaries for the month,0,421350.00
+01-11-2025,PUR-0203,Purchase,Purchase Account,Sahyadri Metals,Raw material,306236.25,0
+01-11-2025,PUR-0203,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,306236.25
+01-11-2025,REC-0208,Receipt,HDFC Bank,Orbit Retail,Received against bills,666718.00,0
+01-11-2025,REC-0208,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,666718.00
+01-11-2025,REC-0209,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,291879.00,0
+01-11-2025,REC-0209,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,291879.00
+04-11-2025,PAY-0215,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+04-11-2025,PAY-0215,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+05-11-2025,REC-0205,Receipt,HDFC Bank,Orbit Retail,Received against bills,284204.00,0
+05-11-2025,REC-0205,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,284204.00
+07-11-2025,PAY-0216,Payment,Travelling Expenses,,Local travel,4371.00,0
+07-11-2025,PAY-0216,Payment,Cash,,Local travel,0,4371.00
+07-11-2025,SAL-0192,Sales,Sundry Debtors,Citywide Mart,Goods sold,243146.50,0
+07-11-2025,SAL-0192,Sales,Sales Account,Citywide Mart,Goods sold,0,243146.50
+08-11-2025,SAL-0191,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,382934.50,0
+08-11-2025,SAL-0191,Sales,Sales Account,Bluepeak Stores,Goods sold,0,382934.50
+13-11-2025,PAY-0212,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,250230.00,0
+13-11-2025,PAY-0212,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,250230.00
+13-11-2025,SAL-0193,Sales,Sundry Debtors,Orbit Retail,Goods sold,502560.50,0
+13-11-2025,SAL-0193,Sales,Sales Account,Orbit Retail,Goods sold,0,502560.50
+14-11-2025,PUR-0201,Purchase,Purchase Account,Kaveri Components,Raw material,240882.25,0
+14-11-2025,PUR-0201,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,240882.25
+14-11-2025,SAL-0194,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,256841.50,0
+14-11-2025,SAL-0194,Sales,Sales Account,Bluepeak Stores,Goods sold,0,256841.50
+15-11-2025,PUR-0202,Purchase,Purchase Account,Kaveri Components,Raw material,209467.25,0
+15-11-2025,PUR-0202,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,209467.25
+18-11-2025,PAY-9004,Payment,Repairs,Local contractor,Civil work,46000.00,0
+18-11-2025,PAY-9004,Payment,Cash,Local contractor,Civil work,0,46000.00
+19-11-2025,PAY-0211,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,219928.00,0
+19-11-2025,PAY-0211,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,219928.00
+20-11-2025,SAL-0198,Sales,Sundry Debtors,Citywide Mart,Goods sold,491728.50,0
+20-11-2025,SAL-0198,Sales,Sales Account,Citywide Mart,Goods sold,0,491728.50
+21-11-2025,REC-0206,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,317858.00,0
+21-11-2025,REC-0206,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,317858.00
+22-11-2025,PUR-0199,Purchase,Purchase Account,Sahyadri Metals,Raw material,159162.25,0
+22-11-2025,PUR-0199,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,159162.25
+22-11-2025,PUR-0204,Purchase,Purchase Account,Kaveri Components,Raw material,336713.25,0
+22-11-2025,PUR-0204,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,336713.25
+22-11-2025,SAL-0190,Sales,Sundry Debtors,Orbit Retail,Goods sold,299366.50,0
+22-11-2025,SAL-0190,Sales,Sales Account,Orbit Retail,Goods sold,0,299366.50
+24-11-2025,SAL-0196,Sales,Sundry Debtors,Nexa Traders,Goods sold,407710.50,0
+24-11-2025,SAL-0196,Sales,Sales Account,Nexa Traders,Goods sold,0,407710.50
+26-11-2025,PAY-0210,Payment,Sundry Creditors,Kaveri Components,Paid against bills,236364.00,0
+26-11-2025,PAY-0210,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,236364.00
+26-11-2025,SAL-0195,Sales,Sundry Debtors,Nexa Traders,Goods sold,394068.50,0
+26-11-2025,SAL-0195,Sales,Sales Account,Nexa Traders,Goods sold,0,394068.50
+27-11-2025,REC-0207,Receipt,HDFC Bank,Orbit Retail,Received against bills,441013.00,0
+27-11-2025,REC-0207,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,441013.00
+28-11-2025,PUR-0200,Purchase,Purchase Account,Sahyadri Metals,Raw material,379926.25,0
+28-11-2025,PUR-0200,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,379926.25
+28-11-2025,SAL-0197,Sales,Sundry Debtors,Nexa Traders,Goods sold,228550.50,0
+28-11-2025,SAL-0197,Sales,Sales Account,Nexa Traders,Goods sold,0,228550.50
+29-11-2025,PAY-0213,Payment,Sundry Creditors,Kaveri Components,Paid against bills,393552.00,0
+29-11-2025,PAY-0213,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,393552.00
+29-11-2025,PAY-0214,Payment,Salaries,,Salaries for the month,422850.00,0
+29-11-2025,PAY-0214,Payment,HDFC Bank,,Salaries for the month,0,422850.00
+01-12-2025,PAY-0239,Payment,Sundry Creditors,Kaveri Components,Paid against bills,212275.00,0
+01-12-2025,PAY-0239,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,212275.00
+02-12-2025,PAY-0238,Payment,Sundry Creditors,Kaveri Components,Paid against bills,229332.00,0
+02-12-2025,PAY-0238,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,229332.00
+03-12-2025,PAY-0242,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+03-12-2025,PAY-0242,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+06-12-2025,PAY-0243,Payment,Travelling Expenses,,Local travel,6271.00,0
+06-12-2025,PAY-0243,Payment,Cash,,Local travel,0,6271.00
+06-12-2025,PUR-0231,Purchase,Purchase Account,Sahyadri Metals,Raw material,194933.25,0
+06-12-2025,PUR-0231,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,194933.25
+06-12-2025,SAL-0221,Sales,Sundry Debtors,Nexa Traders,Goods sold,327280.50,0
+06-12-2025,SAL-0221,Sales,Sales Account,Nexa Traders,Goods sold,0,327280.50
+06-12-2025,SAL-0222,Sales,Sundry Debtors,Citywide Mart,Goods sold,281823.50,0
+06-12-2025,SAL-0222,Sales,Sales Account,Citywide Mart,Goods sold,0,281823.50
+08-12-2025,SAL-0224,Sales,Sundry Debtors,Orbit Retail,Goods sold,461623.50,0
+08-12-2025,SAL-0224,Sales,Sales Account,Orbit Retail,Goods sold,0,461623.50
+11-12-2025,PUR-0228,Purchase,Purchase Account,Triveni Plastics,Raw material,231856.25,0
+11-12-2025,PUR-0228,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,231856.25
+15-12-2025,PAY-0237,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,312437.00,0
+15-12-2025,PAY-0237,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,312437.00
+16-12-2025,REC-0235,Receipt,HDFC Bank,Orbit Retail,Received against bills,499368.00,0
+16-12-2025,REC-0235,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,499368.00
+18-12-2025,PUR-0226,Purchase,Purchase Account,Kaveri Components,Raw material,213628.25,0
+18-12-2025,PUR-0226,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,213628.25
+18-12-2025,REC-0232,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,613125.00,0
+18-12-2025,REC-0232,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,613125.00
+19-12-2025,PUR-0230,Purchase,Purchase Account,Triveni Plastics,Raw material,265809.25,0
+19-12-2025,PUR-0230,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,265809.25
+23-12-2025,REC-0233,Receipt,HDFC Bank,Orbit Retail,Received against bills,672725.00,0
+23-12-2025,REC-0233,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,672725.00
+23-12-2025,REC-0234,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,583972.00,0
+23-12-2025,REC-0234,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,583972.00
+23-12-2025,REC-0236,Receipt,HDFC Bank,Orbit Retail,Received against bills,619542.00,0
+23-12-2025,REC-0236,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,619542.00
+24-12-2025,SAL-0220,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,192907.50,0
+24-12-2025,SAL-0220,Sales,Sales Account,Bluepeak Stores,Goods sold,0,192907.50
+25-12-2025,SAL-0225,Sales,Sundry Debtors,Orbit Retail,Goods sold,510285.50,0
+25-12-2025,SAL-0225,Sales,Sales Account,Orbit Retail,Goods sold,0,510285.50
+26-12-2025,SAL-0218,Sales,Sundry Debtors,Nexa Traders,Goods sold,379701.50,0
+26-12-2025,SAL-0218,Sales,Sales Account,Nexa Traders,Goods sold,0,379701.50
+28-12-2025,JRN-9006,Journal,Travelling Expenses,,,225000.00,0
+28-12-2025,JRN-9006,Journal,HDFC Bank,,,0,225000.00
+29-12-2025,PUR-0227,Purchase,Purchase Account,Kaveri Components,Raw material,261573.25,0
+29-12-2025,PUR-0227,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,261573.25
+29-12-2025,PUR-0229,Purchase,Purchase Account,Kaveri Components,Raw material,209225.25,0
+29-12-2025,PUR-0229,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,209225.25
+30-12-2025,PAY-0240,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,217991.00,0
+30-12-2025,PAY-0240,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,217991.00
+30-12-2025,SAL-0223,Sales,Sundry Debtors,Nexa Traders,Goods sold,259228.50,0
+30-12-2025,SAL-0223,Sales,Sales Account,Nexa Traders,Goods sold,0,259228.50
+31-12-2025,PAY-0241,Payment,Salaries,,Salaries for the month,424350.00,0
+31-12-2025,PAY-0241,Payment,HDFC Bank,,Salaries for the month,0,424350.00
+31-12-2025,SAL-0217,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,399150.50,0
+31-12-2025,SAL-0217,Sales,Sales Account,Bluepeak Stores,Goods sold,0,399150.50
+31-12-2025,SAL-0219,Sales,Sundry Debtors,Nexa Traders,Goods sold,441910.50,0
+31-12-2025,SAL-0219,Sales,Sales Account,Nexa Traders,Goods sold,0,441910.50
+01-01-2026,SAL-0251,Sales,Sundry Debtors,Orbit Retail,Goods sold,199016.50,0
+01-01-2026,SAL-0251,Sales,Sales Account,Orbit Retail,Goods sold,0,199016.50
+02-01-2026,PUR-0256,Purchase,Purchase Account,Sahyadri Metals,Raw material,218412.25,0
+02-01-2026,PUR-0256,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,218412.25
+03-01-2026,PAY-0269,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+03-01-2026,PAY-0269,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+03-01-2026,PUR-0254,Purchase,Purchase Account,Sahyadri Metals,Raw material,337461.25,0
+03-01-2026,PUR-0254,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,337461.25
+03-01-2026,REC-0263,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,343699.00,0
+03-01-2026,REC-0263,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,343699.00
+06-01-2026,SAL-0246,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,421515.50,0
+06-01-2026,SAL-0246,Sales,Sales Account,Bluepeak Stores,Goods sold,0,421515.50
+07-01-2026,PAY-0270,Payment,Travelling Expenses,,Local travel,2600.00,0
+07-01-2026,PAY-0270,Payment,Cash,,Local travel,0,2600.00
+08-01-2026,PAY-0267,Payment,Sundry Creditors,Kaveri Components,Paid against bills,353925.00,0
+08-01-2026,PAY-0267,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,353925.00
+12-01-2026,REC-0261,Receipt,HDFC Bank,Orbit Retail,Received against bills,674724.00,0
+12-01-2026,REC-0261,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,674724.00
+12-01-2026,REC-0262,Receipt,HDFC Bank,Orbit Retail,Received against bills,378079.00,0
+12-01-2026,REC-0262,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,378079.00
+14-01-2026,REC-0259,Receipt,HDFC Bank,Orbit Retail,Received against bills,558797.00,0
+14-01-2026,REC-0259,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,558797.00
+16-01-2026,PUR-0257,Purchase,Purchase Account,Triveni Plastics,Raw material,353466.25,0
+16-01-2026,PUR-0257,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,353466.25
+16-01-2026,SAL-0247,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,306631.50,0
+16-01-2026,SAL-0247,Sales,Sales Account,Bluepeak Stores,Goods sold,0,306631.50
+17-01-2026,PUR-0258,Purchase,Purchase Account,Triveni Plastics,Raw material,201816.25,0
+17-01-2026,PUR-0258,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,201816.25
+17-01-2026,SAL-0249,Sales,Sundry Debtors,Orbit Retail,Goods sold,254458.50,0
+17-01-2026,SAL-0249,Sales,Sales Account,Orbit Retail,Goods sold,0,254458.50
+20-01-2026,PUR-0253,Purchase,Purchase Account,Kaveri Components,Raw material,309115.25,0
+20-01-2026,PUR-0253,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,309115.25
+21-01-2026,PAY-0265,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,200046.00,0
+21-01-2026,PAY-0265,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,200046.00
+22-01-2026,SAL-0244,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,345124.50,0
+22-01-2026,SAL-0244,Sales,Sales Account,Bluepeak Stores,Goods sold,0,345124.50
+23-01-2026,PAY-0266,Payment,Sundry Creditors,Kaveri Components,Paid against bills,274833.00,0
+23-01-2026,PAY-0266,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,274833.00
+23-01-2026,SAL-0248,Sales,Sundry Debtors,Nexa Traders,Goods sold,456946.50,0
+23-01-2026,SAL-0248,Sales,Sales Account,Nexa Traders,Goods sold,0,456946.50
+24-01-2026,PAY-0264,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,300613.00,0
+24-01-2026,PAY-0264,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,300613.00
+26-01-2026,SAL-0252,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,295093.50,0
+26-01-2026,SAL-0252,Sales,Sales Account,Bluepeak Stores,Goods sold,0,295093.50
+27-01-2026,PUR-0255,Purchase,Purchase Account,Sahyadri Metals,Raw material,366210.25,0
+27-01-2026,PUR-0255,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,366210.25
+28-01-2026,REC-0260,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,317029.00,0
+28-01-2026,REC-0260,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,317029.00
+31-01-2026,PAY-0268,Payment,Salaries,,Salaries for the month,425850.00,0
+31-01-2026,PAY-0268,Payment,HDFC Bank,,Salaries for the month,0,425850.00
+31-01-2026,SAL-0245,Sales,Sundry Debtors,Nexa Traders,Goods sold,326168.50,0
+31-01-2026,SAL-0245,Sales,Sales Account,Nexa Traders,Goods sold,0,326168.50
+31-01-2026,SAL-0250,Sales,Sundry Debtors,Orbit Retail,Goods sold,492044.50,0
+31-01-2026,SAL-0250,Sales,Sales Account,Orbit Retail,Goods sold,0,492044.50
+02-02-2026,SAL-0272,Sales,Sundry Debtors,Orbit Retail,Goods sold,403797.50,0
+02-02-2026,SAL-0272,Sales,Sales Account,Orbit Retail,Goods sold,0,403797.50
+03-02-2026,SAL-0275,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,364588.50,0
+03-02-2026,SAL-0275,Sales,Sales Account,Bluepeak Stores,Goods sold,0,364588.50
+04-02-2026,PAY-0296,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+04-02-2026,PAY-0296,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+05-02-2026,PUR-0282,Purchase,Purchase Account,Triveni Plastics,Raw material,211675.25,0
+05-02-2026,PUR-0282,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,211675.25
+05-02-2026,SAL-0273,Sales,Sundry Debtors,Nexa Traders,Goods sold,290243.50,0
+05-02-2026,SAL-0273,Sales,Sales Account,Nexa Traders,Goods sold,0,290243.50
+06-02-2026,PAY-0294,Payment,Sundry Creditors,Kaveri Components,Paid against bills,371162.00,0
+06-02-2026,PAY-0294,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,371162.00
+07-02-2026,PAY-0297,Payment,Travelling Expenses,,Local travel,6986.00,0
+07-02-2026,PAY-0297,Payment,Cash,,Local travel,0,6986.00
+07-02-2026,PUR-0280,Purchase,Purchase Account,Triveni Plastics,Raw material,242506.25,0
+07-02-2026,PUR-0280,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,242506.25
+09-02-2026,SAL-0279,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,254947.50,0
+09-02-2026,SAL-0279,Sales,Sales Account,Bluepeak Stores,Goods sold,0,254947.50
+11-02-2026,PUR-0283,Purchase,Purchase Account,Sahyadri Metals,Raw material,222207.25,0
+11-02-2026,PUR-0283,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,222207.25
+12-02-2026,PAY-0291,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,359556.00,0
+12-02-2026,PAY-0291,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,359556.00
+12-02-2026,PUR-0281,Purchase,Purchase Account,Kaveri Components,Raw material,242290.25,0
+12-02-2026,PUR-0281,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,242290.25
+13-02-2026,PUR-0284,Purchase,Purchase Account,Sahyadri Metals,Raw material,346290.25,0
+13-02-2026,PUR-0284,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,346290.25
+14-02-2026,REC-0289,Receipt,HDFC Bank,Orbit Retail,Received against bills,366405.00,0
+14-02-2026,REC-0289,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,366405.00
+16-02-2026,PAY-0292,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,304942.00,0
+16-02-2026,PAY-0292,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,304942.00
+16-02-2026,PAY-0293,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,328407.00,0
+16-02-2026,PAY-0293,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,328407.00
+17-02-2026,REC-0290,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,381627.00,0
+17-02-2026,REC-0290,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,381627.00
+17-02-2026,SAL-0276,Sales,Sundry Debtors,Nexa Traders,Goods sold,306060.50,0
+17-02-2026,SAL-0276,Sales,Sales Account,Nexa Traders,Goods sold,0,306060.50
+18-02-2026,SAL-0274,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,483509.50,0
+18-02-2026,SAL-0274,Sales,Sales Account,Bluepeak Stores,Goods sold,0,483509.50
+18-02-2026,SAL-0277,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,473538.50,0
+18-02-2026,SAL-0277,Sales,Sales Account,Bluepeak Stores,Goods sold,0,473538.50
+20-02-2026,SAL-0271,Sales,Sundry Debtors,Nexa Traders,Goods sold,444985.50,0
+20-02-2026,SAL-0271,Sales,Sales Account,Nexa Traders,Goods sold,0,444985.50
+20-02-2026,SAL-0278,Sales,Sundry Debtors,Orbit Retail,Goods sold,379570.50,0
+20-02-2026,SAL-0278,Sales,Sales Account,Orbit Retail,Goods sold,0,379570.50
+21-02-2026,REC-0286,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,370883.00,0
+21-02-2026,REC-0286,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,370883.00
+25-02-2026,REC-0287,Receipt,HDFC Bank,Orbit Retail,Received against bills,640722.00,0
+25-02-2026,REC-0287,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,640722.00
+28-02-2026,PAY-0295,Payment,Salaries,,Salaries for the month,427350.00,0
+28-02-2026,PAY-0295,Payment,HDFC Bank,,Salaries for the month,0,427350.00
+28-02-2026,PUR-0285,Purchase,Purchase Account,Sahyadri Metals,Raw material,245558.25,0
+28-02-2026,PUR-0285,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,245558.25
+28-02-2026,REC-0288,Receipt,HDFC Bank,Orbit Retail,Received against bills,534735.00,0
+28-02-2026,REC-0288,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,534735.00
+02-03-2026,PAY-0319,Payment,Sundry Creditors,Kaveri Components,Paid against bills,232588.00,0
+02-03-2026,PAY-0319,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,232588.00
+03-03-2026,SAL-0302,Sales,Sundry Debtors,Citywide Mart,Goods sold,348092.50,0
+03-03-2026,SAL-0302,Sales,Sales Account,Citywide Mart,Goods sold,0,348092.50
+03-03-2026,SAL-0303,Sales,Sundry Debtors,Orbit Retail,Goods sold,492103.50,0
+03-03-2026,SAL-0303,Sales,Sales Account,Orbit Retail,Goods sold,0,492103.50
+04-03-2026,PAY-0323,Payment,Office Rent,Lakeview Estates,Rent,85250.00,0
+04-03-2026,PAY-0323,Payment,HDFC Bank,Lakeview Estates,Rent,0,85250.00
+07-03-2026,PAY-0324,Payment,Travelling Expenses,,Local travel,8693.00,0
+07-03-2026,PAY-0324,Payment,Cash,,Local travel,0,8693.00
+09-03-2026,REC-0315,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,328278.00,0
+09-03-2026,REC-0315,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,328278.00
+10-03-2026,PUR-0311,Purchase,Purchase Account,Sahyadri Metals,Raw material,228113.25,0
+10-03-2026,PUR-0311,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,228113.25
+10-03-2026,REC-0314,Receipt,HDFC Bank,Orbit Retail,Received against bills,315914.00,0
+10-03-2026,REC-0314,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,315914.00
+12-03-2026,REC-0313,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,328287.00,0
+12-03-2026,REC-0313,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,328287.00
+13-03-2026,SAL-0300,Sales,Sundry Debtors,Citywide Mart,Goods sold,517660.50,0
+13-03-2026,SAL-0300,Sales,Sales Account,Citywide Mart,Goods sold,0,517660.50
+14-03-2026,PAY-0321,Payment,Sundry Creditors,Kaveri Components,Paid against bills,265808.00,0
+14-03-2026,PAY-0321,Payment,HDFC Bank,Kaveri Components,Paid against bills,0,265808.00
+14-03-2026,PUR-0309,Purchase,Purchase Account,Triveni Plastics,Raw material,274353.25,0
+14-03-2026,PUR-0309,Purchase,Sundry Creditors,Triveni Plastics,Raw material,0,274353.25
+14-03-2026,SAL-0306,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,501093.50,0
+14-03-2026,SAL-0306,Sales,Sales Account,Bluepeak Stores,Goods sold,0,501093.50
+16-03-2026,PAY-0318,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,252269.00,0
+16-03-2026,PAY-0318,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,252269.00
+23-03-2026,PUR-0310,Purchase,Purchase Account,Kaveri Components,Raw material,238198.25,0
+23-03-2026,PUR-0310,Purchase,Sundry Creditors,Kaveri Components,Raw material,0,238198.25
+23-03-2026,PUR-0312,Purchase,Purchase Account,Sahyadri Metals,Raw material,368884.25,0
+23-03-2026,PUR-0312,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,368884.25
+23-03-2026,SAL-0298,Sales,Sundry Debtors,Nexa Traders,Goods sold,230856.50,0
+23-03-2026,SAL-0298,Sales,Sales Account,Nexa Traders,Goods sold,0,230856.50
+23-03-2026,SAL-0305,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,418490.50,0
+23-03-2026,SAL-0305,Sales,Sales Account,Bluepeak Stores,Goods sold,0,418490.50
+24-03-2026,PUR-0308,Purchase,Purchase Account,Sahyadri Metals,Raw material,222670.25,0
+24-03-2026,PUR-0308,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,222670.25
+24-03-2026,REC-0317,Receipt,HDFC Bank,Bluepeak Stores,Received against bills,606267.00,0
+24-03-2026,REC-0317,Receipt,Sundry Debtors,Bluepeak Stores,Received against bills,0,606267.00
+26-03-2026,SAL-0304,Sales,Sundry Debtors,Nexa Traders,Goods sold,484947.50,0
+26-03-2026,SAL-0304,Sales,Sales Account,Nexa Traders,Goods sold,0,484947.50
+27-03-2026,PAY-0320,Payment,Sundry Creditors,Sahyadri Metals,Paid against bills,255190.00,0
+27-03-2026,PAY-0320,Payment,HDFC Bank,Sahyadri Metals,Paid against bills,0,255190.00
+27-03-2026,REC-0316,Receipt,HDFC Bank,Orbit Retail,Received against bills,391946.00,0
+27-03-2026,REC-0316,Receipt,Sundry Debtors,Orbit Retail,Received against bills,0,391946.00
+28-03-2026,PUR-0307,Purchase,Purchase Account,Sahyadri Metals,Raw material,224555.25,0
+28-03-2026,PUR-0307,Purchase,Sundry Creditors,Sahyadri Metals,Raw material,0,224555.25
+28-03-2026,SAL-0301,Sales,Sundry Debtors,Citywide Mart,Goods sold,312318.50,0
+28-03-2026,SAL-0301,Sales,Sales Account,Citywide Mart,Goods sold,0,312318.50
+30-03-2026,SAL-0299,Sales,Sundry Debtors,Bluepeak Stores,Goods sold,357812.50,0
+30-03-2026,SAL-0299,Sales,Sales Account,Bluepeak Stores,Goods sold,0,357812.50
+31-03-2026,JRN-9003,Journal,Professional Fees,Arjun Consultancy,Year-end provision,650000.00,0
+31-03-2026,JRN-9003,Journal,Sundry Creditors,Arjun Consultancy,Year-end provision,0,650000.00
+31-03-2026,PAY-0322,Payment,Salaries,,Salaries for the month,428850.00,0
+31-03-2026,PAY-0322,Payment,HDFC Bank,,Salaries for the month,0,428850.00
+03-04-2026,SAL-9005,Sales,Sundry Debtors,Orbit Retail,Goods sold,312400.00,0
+03-04-2026,SAL-9005,Sales,Sales Account,Orbit Retail,Goods sold,0,312400.00

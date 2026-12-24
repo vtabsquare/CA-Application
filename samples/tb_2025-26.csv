@@ -1,0 +1,18 @@
+Account,Group,Debit,Credit
+Advance to Suppliers,Current Assets,500000.00,0
+Capital Account,Capital Account,0,9015500.00
+Cash,Cash-in-hand,140660.00,0
+Closing Stock,Stock-in-hand,2150000.00,0
+GST Payable,Duties & Taxes,0,184500.00
+HDFC Bank,Bank Accounts,11114235.00,0
+Office Rent,Indirect Expenses,1023000.00,0
+Plant and Machinery,Fixed Assets,6200000.00,0
+Professional Fees,Indirect Expenses,650000.00,0
+Purchase Account,Purchase Accounts,18658440.00,0
+Repairs,Indirect Expenses,343000.00,0
+Salaries,Indirect Expenses,5047200.00,0
+Sales Account,Sales Accounts,0,39169961.00
+Sundry Creditors,Sundry Creditors,0,6941734.00
+Sundry Debtors,Sundry Debtors,12696820.00,0
+Term Loan,Loans (Liability),0,3500000.00
+Travelling Expenses,Indirect Expenses,288340.00,0

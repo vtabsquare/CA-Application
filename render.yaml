@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: vtab-ca360-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && python -m alembic upgrade head && python -m app.seed && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      # Set APP_ENV=production, DEMO_MODE=false, ADMIN_EMAIL and ADMIN_PASSWORD for real client data.
+      - key: APP_ENV
+        value: staging
+      - key: DEMO_MODE
+        value: "true"
