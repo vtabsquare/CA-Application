@@ -58,3 +58,20 @@ test("an address-only upload is not a primary identity",()=>{
   assert.equal(plan.anchor,-1);
   assert.equal(plan.decisions[0].included,false);
 });
+test("unreadable company certificate never silently converts personal KYC into client identity",()=>{
+  const unreadable=doc("Certificate of incorporation",{});
+  const p=planReview([unreadable,aadhaar]);
+  assert.equal(p.anchor,-1);
+  assert.deepEqual(p.decisions.map(x=>x.included),[false,false]);
+  const explicit=planReview([unreadable,aadhaar],undefined,1);
+  assert.equal(explicit.anchor,1);
+  assert.equal(collectProposals([unreadable,aadhaar],explicit.decisions).values.name,"EXAMPLE PERSON");
+});
+test("weak OCR fields remain selectable but not auto-filled",()=>{
+  const weak=doc("Certificate of incorporation",{name:"EXAMPLE ADVISORY PRIVATE LIMITED",cin:"U72900TN2019PTC123456",address:"Unreliable address text"});
+  weak.fields.address[0].review_required=true;
+  const p=planReview([weak]);
+  const mapped=collectProposals([weak],p.decisions);
+  assert.equal(mapped.values.address,undefined);
+  assert.equal(mapped.choices.address[0].review_required,true);
+});

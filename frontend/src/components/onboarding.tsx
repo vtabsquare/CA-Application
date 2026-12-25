@@ -30,15 +30,14 @@ export function SmartOnboarding({ onClose, existing, onSaved }: { onClose:()=>vo
     if(docs.length+next.length>5){setErr("Choose up to five documents per review.");return;}
     setDocs(old=>[...old,...next.map(file=>({file,kind:"Auto detect"}))]);
   };
-  const samplePdf=async()=>{
+  const samplePdf=async(names=["sample-incorporation.pdf","sample-gstr1.pdf"])=>{
     setRunning(true);setErr("");setProgress("Loading fictional PDF samples…");
     try {
-      const names=["sample-incorporation.pdf","sample-gstr1.pdf"];
       const items=await Promise.all(names.map(async name=>{
         const response=await fetch("/demo/"+name);
         if(!response.ok)throw new Error("Sample unavailable. Try refreshing the page.");
         const blob=await response.blob();
-        return {file:new File([blob],name,{type:"application/pdf"}),kind:"Auto detect"};
+        return {file:new File([blob],name,{type:name.endsWith(".pdf")?"application/pdf":"image/jpeg"}),kind:"Auto detect"};
       }));
       setDocs(old=>[...old,...items]);
     }catch(e){setErr(e instanceof Error?e.message:"Unable to load samples.");}
@@ -95,7 +94,7 @@ export function SmartOnboarding({ onClose, existing, onSaved }: { onClose:()=>vo
     <div className="ca-onboard-top">
       <div className="ca-onboard-icon"><ScanLine size={24}/></div>
       <div><h3>Turn documents into client details</h3><p>Private, local document intelligence. Nothing is saved until you confirm.</p></div>
-      <span className="ca-private"><LockKeyhole size={13}/> Local OCR</span>
+      <span className="ca-private"><LockKeyhole size={13}/> Private AI OCR</span>
     </div>
     <div className="ca-onboard-steps" aria-label="Onboarding progress">
       {[["Upload","Source documents"],["Review","Verify and map"]].map(([a,b],i)=><div key={a} className={i===step?"current":i<step?"done":""}><span>{i<step?<Check size={15}/>:i+1}</span><div><strong>{a}</strong><small>{b}</small></div></div>)}
@@ -117,24 +116,26 @@ export function SmartOnboarding({ onClose, existing, onSaved }: { onClose:()=>vo
         ["sample-personal-id.txt","Government of India\nEXAMPLE PERSON\nDOB: 01/01/1980\nAadhaar"],
         ["sample-unrelated-invoice.txt","Tax invoice\nSupplier GSTIN: 33BBBBB0001B1Z5\nInvoice No: 001"]
       ].map(([name,content])=>({file:new File([content],name,{type:"text/plain"}),kind:"Auto detect"}))])}><FileScan size={15}/> Try fictional mixed documents</button>}
-      {health.data?.demo && <button type="button" disabled={running||docs.length>3||docs.some(d=>d.file.name.startsWith("sample-"))} className="ca-button ca-sample-button" onClick={samplePdf}><FileScan size={15}/> Test with fictional PDF documents</button>}
+      {health.data?.demo && <button type="button" disabled={running||docs.length>3||docs.some(d=>d.file.name.startsWith("sample-"))} className="ca-button ca-sample-button" onClick={()=>samplePdf()}><FileScan size={15}/> Test with fictional PDF documents</button>}
+      {health.data?.demo && <button type="button" disabled={running||docs.length>1||docs.some(d=>d.file.name.startsWith("sample-"))} className="ca-button ca-sample-button" onClick={()=>samplePdf(["sample-scanned-certificate.pdf","sample-gstr1.pdf","sample-aadhaar-front-rotated.jpg","sample-aadhaar-back.jpg"])}><FileScan size={15}/> Test challenging scans (fictional)</button>}
+      <Note tone="info">For best recognition, use the original PDF or a sharp, complete card photograph. The engine automatically retries rotated, low-contrast and scanned pages. Mask Aadhaar numbers; personal KYC remains separate from company records.</Note>
       <div className="ca-kyc-hints">{["GST registration certificate","GST return (GSTR-1 / 3B)","PAN card","TAN allotment","Incorporation certificate","Aadhaar (personal KYC)","Client information sheet"].map(x=><span key={x}><CheckCircle2 size={14}/>{x}</span>)}</div>
       {err&&<Note tone="warn">{err}</Note>}
       {running&&<div className="ca-processing" role="status"><RefreshCw size={18} className="animate-spin"/> {progress}</div>}
       <div className="flex justify-end gap-2"><Button disabled={running} onClick={onClose}>Cancel</Button><Button kind="primary" busy={running} disabled={!docs.length} onClick={analyze}><Sparkles size={16}/> Analyze and map<ArrowRight size={15}/></Button></div>
     </div>:<form onSubmit={save} className="space-y-4">
       <div className="ca-review-summary"><div><strong>{fillCount}</strong><span>Proposed / entered fields</span></div><div><strong>{docs.filter(d=>d.result).length}/{docs.length}</strong><span>Documents processed</span></div><div><strong>{Object.entries(choices).filter(([k,ls])=>distinctCandidates(k,ls).length>1).length}</strong><span>Fields with alternatives</span></div></div>
-      <div className="ca-review-docs">{docs.map((d,i)=>{const decision=decisions[i],count=Object.keys(d.result?.fields||{}).length;return <div key={i}><FileText size={18}/><div className="grow min-w-0"><button type="button" onClick={()=>preview(d.file)} className="font-semibold text-left break-all hover:underline">{d.file.name}</button><small>{d.error||`${d.result?.kind} · ${d.result?.method} · ${count} fields${d.result?.classification?` · ${d.result.classification}`:""}`}</small><small className={decision?.included?"text-teal":"text-amber-800"}>{decision?.reason}</small>{d.result?.warnings.map(w=><small key={w} className="text-amber-800">{w}</small>)}{count>0&&<details className="ca-source"><summary>Extracted fields from this file ({count})</summary>{Object.entries(d.result!.fields).map(([k,ls])=><div key={k}><b>{FIELDS.find(f=>f.name===k)?.label||k}:</b> {ls.map(x=>x.value).join(" / ")}</div>)}</details>}<div className="flex flex-wrap gap-3 mt-2">{decision?.override&&<label className="text-xs flex items-center gap-1"><input type="checkbox" checked={decision.included} onChange={()=>toggleSource(i)}/> Use this document for mapping</label>}{!existing&&i!==anchor&&hasIdentity(d.result)&&!decision?.included&&<button type="button" className="text-xs font-semibold text-teal hover:underline" onClick={()=>choosePrimary(i)}>Use as primary identity</button>}</div></div><Badge tone={d.error?"bad":decision?.included?"good":"warn"}>{d.error?"Failed":decision?.included?"Used for mapping":"Excluded"}</Badge></div>})}</div>
+      <div className="ca-review-docs">{docs.map((d,i)=>{const decision=decisions[i],count=Object.keys(d.result?.fields||{}).length,personalKyc=d.result?.kind==="Aadhaar card"&&!decision?.included&&count>0,needsReview=d.result?.recognition?.status==="review"||d.result?.recognition?.status==="unreadable";return <div key={i}><FileText size={18}/><div className="grow min-w-0"><button type="button" onClick={()=>preview(d.file)} className="font-semibold text-left break-all hover:underline">{d.file.name}</button><small>{d.error||`${d.result?.kind} · ${d.result?.method} · ${count} fields${d.result?.classification?` · ${d.result.classification}`:""}`}</small>{!!d.result?.recognition?.ocr_passes&&<small>Visual OCR: {d.result.recognition.ocr_passes} pass{d.result.recognition.ocr_passes===1?"":"es"} · {needsReview?"Review required":"Read completed"}</small>}<small className={decision?.included?"text-teal":"text-amber-800"}>{decision?.reason}</small>{d.result?.warnings.map(w=><small key={w} className="text-amber-800">{w}</small>)}{count>0&&<details className="ca-source"><summary>Extracted fields from this file ({count})</summary>{Object.entries(d.result!.fields).map(([k,ls])=><div key={k}><b>{FIELDS.find(f=>f.name===k)?.label||k}:</b> {ls.map(x=>x.value+(x.review_required?" (review required)":"")).join(" / ")}</div>)}</details>}<div className="flex flex-wrap gap-3 mt-2">{decision?.override&&<label className="text-xs flex items-center gap-1"><input type="checkbox" checked={decision.included} onChange={()=>toggleSource(i)}/> Use this document for mapping</label>}{!existing&&i!==anchor&&hasIdentity(d.result)&&!decision?.included&&<button type="button" className="text-xs font-semibold text-teal hover:underline" onClick={()=>choosePrimary(i)}>Use as primary identity</button>}</div></div><Badge tone={d.error?"bad":decision?.included?"good":"warn"}>{d.error?"Failed":decision?.included?"Used for mapping":personalKyc?"Personal KYC only":needsReview?"Review needed":"Excluded"}</Badge></div>})}</div>
       <Note tone="info">Only documents linked to the primary identity are mapped automatically. To use a different client, choose a primary identity source; changing sources resets proposals and manual edits. Aadhaar images are used for review only, not saved as attachments. Excluded files are not saved.</Note>
       <Note tone="warn">Check every proposed value against its source. Select competing values or type a correction. Blank fields will not overwrite an existing client; legal name and entity type are required for a new client. OCR cannot verify authenticity.</Note>
       {!ready&&<Note tone="warn">{existing?"Select or enter at least one updated value.":"Review needed: enter or select the legal name and entity type before confirmation."}</Note>}
       <div className="grid gap-3 md:grid-cols-2">
-      {fields.map(f=>{const ls=choices[f.name]||[],distinct=distinctCandidates(f.name,ls),current=existing?.[f.name];return <div key={f.name} className={`ca-map-field ${f.full?"md:col-span-full":""}`}>
-        <div className="flex items-center justify-between mb-1 gap-1"><span className="text-xs font-medium text-mute">{ls.length?`${ls.length} source match${ls.length===1?"":"es"}`:"Manual entry"}</span>{distinct.length>1?<Badge tone="warn">Choose value</Badge>:ls.length?<Badge tone="info">Detected</Badge>:null}</div>
+      {fields.map(f=>{const ls=choices[f.name]||[],distinct=distinctCandidates(f.name,ls),current=existing?.[f.name],weak=ls.length>0&&ls.every(x=>x.review_required);return <div key={f.name} className={`ca-map-field ${f.full?"md:col-span-full":""}`}>
+        <div className="flex items-center justify-between mb-1 gap-1"><span className="text-xs font-medium text-mute">{ls.length?`${ls.length} source match${ls.length===1?"":"es"}`:"Manual entry"}</span>{(distinct.length>1||weak)?<Badge tone="warn">Review / choose value</Badge>:ls.length?<Badge tone="info">Detected</Badge>:null}</div>
         {current&&<p className="text-xs text-mute mb-1">Saved value: {String(current)}</p>}
         <Input f={f} value={values[f.name]} set={v=>set(f.name,v)}/>
-        {distinct.length>1&&<select aria-label={`Choose detected ${f.label}`} className="input mt-2" value={distinct.includes(values[f.name])?values[f.name]:""} onChange={e=>set(f.name,e.target.value)}><option value="">Select a proposal</option>{distinct.map(x=><option key={x}>{x}</option>)}</select>}
-        {ls.length>0&&<details className="ca-source"><summary>Source evidence ({ls.length})</summary>{ls.map((x,i)=><div key={i}><b>{x.source}</b> · {x.method}<br/>{x.evidence}</div>)}</details>}
+        {(distinct.length>1||weak)&&<select aria-label={`Choose detected ${f.label}`} className="input mt-2" value={distinct.includes(values[f.name])?values[f.name]:""} onChange={e=>set(f.name,e.target.value)}><option value="">Select a proposal</option>{distinct.map(x=><option key={x}>{x}</option>)}</select>}
+        {ls.length>0&&<details className="ca-source"><summary>Source evidence ({ls.length})</summary>{ls.map((x,i)=><div key={i}><b>{x.source}</b> · {x.method}{x.review_required?" · review required":""}<br/>{x.evidence}</div>)}</details>}
       </div>})}
       {!existing&&["partner_id","manager_id"].map((k,i)=><div className="ca-map-field" key={k}><Input f={{name:k,label:i?"Relationship manager":"Partner",type:"select",options:l.users}} value={values[k]} set={v=>set(k,v)}/></div>)}
       </div>
