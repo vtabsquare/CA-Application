@@ -1,16 +1,21 @@
 "use client";
 import Link from "next/link";
+import { ArrowUpRight, Building2, Briefcase, ClipboardCheck, AlertCircle, Clock3, CalendarClock, CalendarX, Receipt, Wallet, IndianRupee, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Bars } from "@/components/charts";
 import { Badge, Card, Empty, Load, Page, Status } from "@/components/ui";
 import { day, fyList, inr, monthName, Row, short, thisFy, useApi, useLookups } from "@/lib/api";
 
-const Kpi = ({ k }: { k: Row }) => (
-  <Link href={k.link} title={k.about} className="rounded-lg border border-line bg-white p-3.5 hover:border-teal">
-    <div className="text-mute">{k.label}</div>
-    <div className={`mt-0.5 text-[24px] font-semibold ${k.label.startsWith("Overdue") && k.value ? "text-red-800" : ""}`}>{k.value}</div>
-  </Link>
-);
+const KPI_ICONS: Record<string, LucideIcon> = { "Active clients": Building2, "Active engagements": Briefcase, "Open tasks": ClipboardCheck, "Overdue tasks": AlertCircle, "Pending review": Clock3, "Due in 30 days": CalendarClock, "Overdue compliance": CalendarX };
+const Kpi = ({ k }: { k: Row }) => {
+  const Icon = KPI_ICONS[k.label] || ClipboardCheck;
+  const alert = k.label.startsWith("Overdue") && Number(k.value) > 0;
+  return <Link href={k.link} title={k.about} className={`ca-kpi rounded-lg border border-line bg-white p-3.5 hover:border-teal ${alert ? "ca-kpi-alert" : ""}`}>
+    <div className="ca-kpi-top"><span className="ca-kpi-icon"><Icon size={17} aria-hidden="true" /></span><ArrowUpRight size={14} className="ca-kpi-arrow" aria-hidden="true" /></div>
+    <div className="ca-kpi-label text-mute">{k.label}</div>
+    <div className={`ca-kpi-value mt-0.5 text-[24px] font-semibold ${alert ? "text-red-800" : ""}`}>{k.value}</div>
+  </Link>;
+};
 
 export default function Dashboard() {
   const [fy, setFy] = useState(thisFy()), q = useApi(`/dashboard?fy=${fy}`), d = q.data, look = useLookups();
@@ -19,9 +24,9 @@ export default function Dashboard() {
       actions={<select aria-label="Financial year" className="input !w-auto" value={fy} onChange={(e) => setFy(e.target.value)}>{fyList().slice(1).map((y) => <option key={y} value={y}>FY {y}</option>)}</select>}>
       <Load q={q}>{d && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">{d.kpis.map((k: Row) => <Kpi key={k.label} k={k} />)}</div>
-          {d.billing && <div className="grid gap-3 sm:grid-cols-3">
-            {[["Invoiced this year", d.billing.invoiced, "Value of invoices issued in the year, including tax"], ["Cash collected this year", d.billing.collected, "Payments received in the year, whichever year they were billed"], ["Outstanding now", d.billing.outstanding, "Unpaid balance of all open invoices"]].map(([l, v, a]) => <Link href="/billing/" key={l} className="rounded-lg border border-line bg-white p-3.5 hover:border-teal"><div className="text-mute">{l}</div><div className="mt-0.5 text-[24px] font-semibold">{inr(v)}</div><div className="text-[13px] text-mute">{a}</div></Link>)}
+          <div className="ca-kpi-grid grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">{d.kpis.map((k: Row) => <Kpi key={k.label} k={k} />)}</div>
+          {d.billing && <div className="ca-finance-grid grid gap-3 sm:grid-cols-3">
+            {[["Invoiced this year", d.billing.invoiced, "Value of invoices issued in the year, including tax"], ["Cash collected this year", d.billing.collected, "Payments received in the year, whichever year they were billed"], ["Outstanding now", d.billing.outstanding, "Unpaid balance of all open invoices"]].map(([l, v, a]) => <Link href="/billing/" key={l} className="ca-finance rounded-lg border border-line bg-white p-3.5 hover:border-teal"><div className="ca-finance-top"><div className="text-mute">{l}</div><span className="ca-kpi-icon">{l === "Invoiced this year" ? <Receipt size={18} /> : l === "Cash collected this year" ? <Wallet size={18} /> : <IndianRupee size={18} />}</span></div><div className="ca-money mt-0.5 text-[24px] font-semibold">{inr(v)}</div><div className="text-[13px] text-mute">{a}</div></Link>)}
           </div>}
           <div className="grid gap-4 xl:grid-cols-2">
             {d.billing && <Bars title="Invoiced and collected by month" x="m" data={d.billing.months.map((m: Row) => ({ ...m, m: monthName(m.month) }))} series={[{ key: "invoiced", label: "Invoiced (with tax)" }, { key: "collected", label: "Cash collected" }]} format={short} />}

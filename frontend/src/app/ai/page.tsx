@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Bot, ArrowUpRight } from "lucide-react";
 import { AiRun, Run } from "@/components/ai";
 import { Badge, Button, Input, Load, Note, Page, Table, Tabs } from "@/components/ui";
 import { Row, useApi, useCan, useLookups, when } from "@/lib/api";
@@ -15,7 +16,7 @@ export default function Ai() {
         {tab !== "Agents" ? <Runs names={Object.fromEntries(d.agents.map((a: Row) => [a.key, a.name]))} /> : agent ? <div className="space-y-4"><Button onClick={() => setAgent(undefined)}>All agents</Button>
           <div className="max-w-md">{agent.key === "audit" ? <Input f={{ name: "a", label: "Audit", type: "select", required: true, options: (au.data?.items || []).map((a: Row) => ({ value: a.id, label: `${l.client(a.client_id)}, ${a.audit_type}` })) }} value={audit} set={(v) => setAudit(String(v))} /> : <Input f={{ name: "c", label: agent.needs ? "Client" : "Client (optional)", type: "select", required: !!agent.needs, options: l.clients }} value={client} set={(v) => setClient(String(v))} />}</div>
           {ready && <AiRun key={agent.key + client + audit} agent={agent.key} client={agent.key === "audit" ? undefined : client} audit={agent.key === "audit" ? audit : undefined} />}</div>
-          : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{d.agents.map((a: Row) => <button key={a.key} disabled={!a.allowed} onClick={() => setAgent(a)} className="rounded-lg border border-line bg-white p-4 text-left enabled:hover:border-teal disabled:opacity-60"><span className="block font-semibold">{a.name}</span><span className="block first-letter:uppercase text-mute">{a.purpose}</span>{!a.allowed && <span className="mt-1 block text-[13px]">Your role does not include this area.</span>}</button>)}</div>}
+          : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{d.agents.map((a: Row) => <button key={a.key} disabled={!a.allowed} onClick={() => setAgent(a)} className="ca-agent rounded-lg border border-line bg-white p-4 text-left enabled:hover:border-teal disabled:opacity-60"><span className="ca-agent-top"><span className="ca-kpi-icon"><Bot size={21} aria-hidden="true" /></span><ArrowUpRight size={16} className="ca-kpi-arrow" aria-hidden="true" /></span><span className="block font-semibold">{a.name}</span><span className="block first-letter:uppercase text-mute">{a.purpose}</span>{!a.allowed && <span className="mt-1 block text-[13px]">Your role does not include this area.</span>}</button>)}</div>}
       </>}</Load>
     </Page>
   );

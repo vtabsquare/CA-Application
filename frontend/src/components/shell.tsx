@@ -21,8 +21,8 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 export const Logo = ({ light }: { light?: boolean }) => (
-  <span className="inline-flex items-center gap-2 font-semibold">
-    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="7" fill={light ? "#1b3a5f" : "#0f2744"} /><path d="M23 11.5a8 8 0 1 0 0 9" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" /><path d="M13.5 16.5l2.5 2.5 6-6" fill="none" stroke="#2dd4bf" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <span className="ca-brand inline-flex items-center gap-2 font-semibold">
+    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="7" fill={light ? "#1b3a5f" : "#0f2744"} /><path d="M23 11.5a8 8 0 1 0 0 9" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" /><path d="M13.5 16.5l2.5 2.5 6-6" fill="none" stroke="#2dd4bf" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
     <span className="whitespace-nowrap">VTAB CA360 AI</span>
   </span>
 );
@@ -48,15 +48,15 @@ function Frame({ me, home, children }: { me: Row; home: string; children: ReactN
   const staff = home === "/";
   useEffect(() => setDrawer(false), [path]);
   const nav = (mini: boolean) => (
-    <nav aria-label="Main" className="grow overflow-y-auto px-2 pb-4">
+    <nav aria-label="Main" className="ca-nav grow overflow-y-auto px-2 pb-4">
       {NAV.map(([group, items]) => {
         const l = items.filter((i) => can(i[3]));
         return l.length ? (
-          <div key={group} className="mt-4">
-            {!mini && <div className="px-3 pb-1 text-[12px] text-slate-400">{group}</div>}
+          <div key={group} className="ca-nav-group mt-4">
+            {!mini && <div className="ca-nav-label px-3 pb-1 text-[12px] text-slate-400">{group}</div>}
             {l.map(([label, href, Icon]) => {
               const on = href === "/" ? path === "/" : path.startsWith(href);
-              return <Link key={href} href={href} title={mini ? label : undefined} aria-label={label} aria-current={on ? "page" : undefined} className={`flex items-center gap-2.5 rounded-md px-3 py-[7px] ${on ? "bg-white/15 font-medium text-white" : "text-slate-200 hover:bg-white/10"} ${mini ? "justify-center" : ""}`}><Icon size={17} className="shrink-0" />{!mini && label}</Link>;
+              return <Link key={href} href={href} title={mini ? label : undefined} aria-label={label} aria-current={on ? "page" : undefined} className={`ca-nav-link flex items-center gap-2.5 rounded-md px-3 py-[7px] ${on ? "bg-white/15 font-medium text-white" : "text-slate-200 hover:bg-white/10"} ${mini ? "justify-center" : ""}`}><Icon size={17} className="shrink-0" />{!mini && label}</Link>;
             })}
           </div>
         ) : null;
@@ -64,35 +64,35 @@ function Frame({ me, home, children }: { me: Row; home: string; children: ReactN
     </nav>
   );
   return (
-    <div className="flex min-h-screen">
+    <div className="ca-shell flex min-h-screen">
       {staff && (
-        <aside className={`no-print sticky top-0 hidden h-screen shrink-0 flex-col bg-navy text-white lg:flex ${small ? "w-[60px]" : "w-[236px]"}`}>
-          <div className="flex h-14 shrink-0 items-center px-3.5">{small ? null : <Logo light />}<button aria-label={small ? "Expand menu" : "Collapse menu"} className="ml-auto rounded p-1 hover:bg-white/10" onClick={() => setSmall(!small)}>{small ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button></div>
+        <aside className={`ca-sidebar no-print sticky top-0 hidden h-screen shrink-0 flex-col bg-navy text-white lg:flex ${small ? "w-[64px]" : "w-[240px]"}`}>
+          <div className="ca-sidebar-logo flex h-14 shrink-0 items-center px-3.5">{small ? null : <Logo light />}<button aria-label={small ? "Expand menu" : "Collapse menu"} className="ml-auto rounded p-1 hover:bg-white/10" onClick={() => setSmall(!small)}>{small ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button></div>
           {nav(small)}
         </aside>
       )}
-      {drawer && <div className="fixed inset-0 z-40 bg-navy/40 lg:hidden" onClick={() => setDrawer(false)}><aside className="flex h-full w-[270px] flex-col bg-navy text-white" onClick={(e) => e.stopPropagation()}><div className="flex h-14 items-center px-4"><Logo light /></div>{nav(false)}</aside></div>}
+      {drawer && <div className="fixed inset-0 z-40 bg-navy/40 lg:hidden" onClick={() => setDrawer(false)}><aside className="ca-sidebar flex h-full w-[270px] flex-col bg-navy text-white" onClick={(e) => e.stopPropagation()}><div className="ca-sidebar-logo flex h-14 items-center px-4"><Logo light /></div>{nav(false)}</aside></div>}
       <div className="flex min-w-0 grow flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-white px-3 sm:px-5">
+        <header className="ca-topbar no-print sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-white px-3 sm:px-5">
           {staff && <button aria-label="Open menu" className="rounded p-1.5 hover:bg-page lg:hidden" onClick={() => setDrawer(true)}><Menu size={20} /></button>}
           {!staff && <span className="hidden sm:block"><Logo /></span>}
           <FirmPicker me={me} />
           {staff && <Find />}
           <div className="ml-auto flex items-center gap-1">
             {me.firm && <Alerts />}
-            <Link href="/account/" className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-page"><UserRound size={18} /><span className="hidden text-left leading-tight md:block"><span className="block font-medium">{me.user.name}</span><span className="block text-[12px] text-mute">{me.role_name}</span></span></Link>
+            <Link href="/account/" className="ca-profile flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-page"><span className="ca-avatar" aria-hidden="true">{String(me.user.name || "").trim().split(/\s+/).slice(0, 2).map((x: string) => x[0]).join("").toUpperCase() || <UserRound size={17} />}</span><span className="hidden text-left leading-tight md:block"><span className="block font-medium">{me.user.name}</span><span className="block text-[12px] text-mute">{me.role_name}</span></span></Link>
             <button aria-label="Sign out" title="Sign out" className="rounded-md p-2 hover:bg-page" onClick={async () => { await api("/auth/logout", "POST").catch(() => {}); window.location.assign("/login/"); }}><LogOut size={18} /></button>
           </div>
         </header>
-        <main className="min-w-0 grow p-3 sm:p-5">{children}</main>
+        <main className="ca-main min-w-0 grow p-3 sm:p-5">{children}</main>
       </div>
     </div>
   );
 }
 
 function FirmPicker({ me }: { me: Row }) {
-  if (!me.firm) return <span className="font-medium">Platform console</span>;
-  if (me.firms.length < 2) return <span className="hidden truncate font-medium sm:block">{me.firm.name}</span>;
+  if (!me.firm) return <span className="ca-firm font-medium">Platform console</span>;
+  if (me.firms.length < 2) return <span className="ca-firm hidden truncate font-medium sm:inline-flex"><Building2 size={17} aria-hidden="true" /><span className="truncate">{me.firm.name}</span></span>;
   return <select aria-label="Firm" className="input !w-auto" value={me.firm.id} onChange={async (e) => { await api(`/auth/switch/${e.target.value}`, "POST"); window.location.assign("/"); }}>{me.firms.map((f: Row) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>;
 }
 
@@ -114,9 +114,9 @@ function Find() {
   const { data, isFetching } = useApi<Row[]>(term.length > 1 ? `/search?q=${encodeURIComponent(term)}` : null);
   const ref = useOutside(() => setShow(false));
   return (
-    <div ref={ref} className="relative w-full max-w-sm">
+    <div ref={ref} className="ca-search relative w-full max-w-sm">
       <Search size={16} className="absolute left-2.5 top-2.5 text-mute" />
-      <input aria-label="Search clients, tasks, documents and more" placeholder="Search" className="input !bg-page !pl-8" value={q} onFocus={() => setShow(true)} onChange={(e) => { setQ(e.target.value); setShow(true); }} />
+      <input aria-label="Search clients, tasks, documents and more" placeholder="Search your workspace" className="input !bg-page !pl-8" value={q} onFocus={() => setShow(true)} onChange={(e) => { setQ(e.target.value); setShow(true); }} />
       {show && term.length > 1 && (
         <div className="absolute mt-1 max-h-96 w-full min-w-[260px] overflow-y-auto rounded-lg border border-line bg-white py-1 shadow-xl">
           {data?.map((r, i) => <Link key={i} href={r.link} onClick={() => { setShow(false); setQ(""); }} className="flex justify-between gap-3 px-3 py-2 hover:bg-page"><span className="min-w-0 truncate">{r.title}</span><span className="shrink-0 text-mute">{r.kind}</span></Link>)}
