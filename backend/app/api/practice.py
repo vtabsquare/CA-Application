@@ -681,3 +681,102 @@ def message_add(client_id: str, d: TextIn, ctx: Ctx = Depends(need("messages.wri
     return out(x)
 
 
+
+
+# ------------------------------------------------------------ smart onboarding
+# A preview does not modify a client or retain the source file. Saving is a
+# separate, explicit confirmation, with normal client and document permissions.
+def _onboarding_access(ctx: Ctx, client_id: str, lock=False):
+    ctx.need("clients.sensitive")
+    ctx.need("documents.upload")
+    ctx.need("clients.update" if client_id else "clients.create")
+    if client_id:
+        client = fetch(ctx, m.Client, client_id, "Client", lock=lock)
+        if client.status == "Archived":
+            raise HTTPException(409, "Archived clients cannot be updated.")
+        return client
+    return None
+
+
+@r.post("/onboarding/preview", tags=["clients"])
+def onboarding_preview(file: UploadFile = File(), client_id: str = Form(""), kind: str = Form("Auto detect"),
+                       ctx: Ctx = Depends(need("clients.create", "clients.update"))):
+    from ..services import onboarding
+
+    _onboarding_access(ctx, client_id)
+    if kind not in onboarding.KINDS:
+        raise HTTPException(422, "Choose a supported document type.")
+    name, data = files.read_upload(file, onboarding.EXTENSIONS)
+    text, method = onboarding.read(name, data)
+    result = onboarding.extract(text, kind)
+    return {"filename": name, "method": method, **result}
+
+
+@r.post("/onboarding/confirm", tags=["clients"])
+def onboarding_confirm(values: str = Form(), confirmed: bool = Form(False), client_id: str = Form(""),
+                       attachments: list[UploadFile] = File(default=[]), ctx: Ctx = Depends(need("clients.create", "clients.update"))):
+    import json
+    import re
+    from pydantic import ValidationError
+    from ..services import onboarding
+
+    c = _onboarding_access(ctx, client_id, lock=True)
+    if not confirmed:
+        raise HTTPException(422, "Review the proposed values and explicitly confirm them first.")
+    if len(attachments) > 5:
+        raise HTTPException(422, "Attach at most five documents at a time.")
+    try:
+        v = json.loads(values)
+        if not isinstance(v, dict):
+            raise ValueError
+        allowed = set(onboarding.FIELDS) | {"partner_id", "manager_id"}
+        if not v.keys() <= allowed:
+            raise ValueError
+        gst = str(v.pop("gstin", "") or "").strip().upper()
+        if gst and not re.fullmatch(onboarding.GST, gst):
+            raise HTTPException(422, "The GSTIN must have a valid 15-character format.")
+        for k in ("pan", "tan", "cin"):
+            if k in v:
+                v[k] = str(v[k] or "").strip().upper()
+        parsed = (ClientPatch(**v).model_dump(exclude_unset=True) if c else ClientIn(**v).model_dump())
+    except (ValueError, TypeError, ValidationError):
+        raise HTTPException(422, "Check the legal name, entity type, identifier formats and dates.")
+    if c:
+        parsed = {k: val for k, val in parsed.items() if val not in ("", None)}
+    pan = parsed.get("pan") or (c.pan if c else "")
+    if gst and pan and gst[2:12] != pan:
+        raise HTTPException(422, "GSTIN and PAN do not agree. Check the source documents.")
+    if c and parsed.get("pan") and ctx.db.scalar(select(m.Client.id).where(m.Client.id != c.id, m.Client.pan == parsed["pan"], m.Client.tenant_id == ctx.tenant.id, m.Client.status != "Archived")):
+        raise HTTPException(409, "A different client with this PAN already exists.")
+    # Validate all uploads and the total storage quota before creating records.
+    total = 0
+    for f in attachments:
+        _, data = files.read_upload(f, onboarding.EXTENSIONS)
+        total += len(data)
+        f.file.seek(0)
+    if total > 25 * 1024 * 1024:
+        raise HTTPException(413, "The combined documents exceed 25 MB.")
+    limit_check(ctx, "storage", total)
+    if c:
+        apply(ctx, c, parsed)
+    else:
+        c = add_client(ctx, parsed)
+    if gst and not ctx.db.scalar(select(m.ClientRegistration.id).where(m.ClientRegistration.client_id == c.id, m.ClientRegistration.value == gst)):
+        ctx.db.add(m.ClientRegistration(client_id=c.id, kind="GSTIN", value=gst))
+    names, stored = [], []
+    try:
+        for f in attachments:
+            doc, _ = store_document(ctx, f, c.id, category="KYC", tags="Smart onboarding", shared=False)
+            names.append(doc.name)
+            stored.append(doc.storage_key)
+        log(ctx, "client.onboarding_confirmed", c, "Confirmed fields: " + ", ".join(sorted(v)) + (", gstin" if gst else "") + "; documents: " + ", ".join(names))
+        ctx.db.commit()
+    except Exception:
+        ctx.db.rollback()
+        for key in stored:
+            try:
+                files.path_of(key).unlink(missing_ok=True)
+            except (OSError, HTTPException):
+                pass
+        raise
+    return {"id": c.id, "status": c.status, "documents": len(names)}

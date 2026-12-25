@@ -1,4 +1,7 @@
 "use client";
+import { SmartOnboarding } from "@/components/onboarding";
+import { ArrowUpRight, FileCheck2, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Documents, Engagements, ENTITY, Obligations, Requests, Tasks } from "@/components/shared";
 import { Thread } from "@/components/thread";
@@ -13,7 +16,7 @@ export default function ClientView() {
     <Page title={c ? <span className="flex flex-wrap items-center gap-2">{c.name}<Badge>{c.status}</Badge></span> : "Client"} note={c && `${c.code}, ${c.entity_type}${c.industry ? `, ${c.industry}` : ""}`} back={{ href: "/clients/", label: "Clients" }} actions={c && <Actions c={c} />}>
       <Load q={q}>{c && <>
         <Tabs tabs={tabs} value={tab} onChange={setTab} />
-        {tab === "Overview" && <Overview c={c} />}
+        {tab === "Overview" && <><div className="ca-profile-strip mb-4"><div className="ca-profile-strip-icon"><FileCheck2 size={23}/></div><div className="grow"><strong>{c.status === "Active" ? "Client master ready" : "Client onboarding in progress"}</strong><p>{c.status === "Active" ? "Reuse saved client details in new work." : "Confirm details, complete the checklist, and activate this client."}</p></div><div className="flex flex-wrap gap-2">{can("engagements.read") && <Button small onClick={() => setTab("Engagements")}>Engagements <ArrowUpRight size={13}/></Button>}{can("tasks.read") && <Button small onClick={() => setTab("Tasks")}>Tasks <ArrowUpRight size={13}/></Button>}{can("compliance.read") && <Button small onClick={() => setTab("Compliance")}>Compliance <ArrowUpRight size={13}/></Button>}{can("gst.read") && <Link className="ca-button ca-quick-link" href={`/gst/?client=${id}`}>GST <ArrowUpRight size={13}/></Link>}{can("billing.read") && <Link className="ca-button ca-quick-link" href={`/billing/?client=${id}`}>Billing <ArrowUpRight size={13}/></Link>}</div></div><Overview c={c} /></>}
         {tab === "Engagements" && <Engagements client={id} years={fyList()} />}
         {tab === "Compliance" && <Obligations client={id} right={can("compliance.write") && <Generate id={id} />} />}
         {tab === "Documents" && <div className="space-y-4"><Requests client={id} /><Documents client={id} /></div>}
@@ -37,6 +40,7 @@ function Actions({ c }: { c: Row }) {
   const status = (s: string) => dlg.open((x) => <FormModal title={`Mark as ${s.toLowerCase()}`} onClose={x} fields={[{ name: "reason", label: "Reason", required: true }]} onSubmit={(v) => api(`/clients/${c.id}/status`, "POST", { ...v, status: s })} done="Saved." />);
   return <>{dlg.node}
     {can("clients.approve") && c.status !== "Active" && <Button kind="primary" onClick={() => act(() => api(`/clients/${c.id}/status`, "POST", { status: "Active" }), "Client is now active.")}>Approve and activate</Button>}
+    {can("clients.update") && can("clients.sensitive") && can("documents.upload") && c.status !== "Archived" && <Button onClick={() => dlg.open(x => <SmartOnboarding existing={c} onClose={x} onSaved={() => {}}/>)}><Sparkles size={16}/> Extract documents</Button>}
     {can("clients.update") && <Button onClick={() => dlg.open((x) => <FormModal wide title="Edit client" onClose={x} done="Client saved." onSubmit={save} initial={Object.fromEntries(["name", "trade_name", "entity_type", "industry", "cin", "email", "phone", "address", "partner_id", "manager_id", "notes", "incorporated_on"].map((k) => [k, c[k]]))}
       fields={[{ name: "name", label: "Legal name", required: true }, { name: "trade_name", label: "Trade name" }, { name: "entity_type", label: "Entity type", type: "select", options: ENTITY, required: true }, { name: "industry", label: "Industry" }, { name: "pan", label: "New PAN", help: "Leave blank to keep the saved one" }, { name: "tan", label: "New TAN", help: "Leave blank to keep the saved one" }, { name: "cin", label: "CIN or LLPIN" }, { name: "incorporated_on", label: "Incorporated on", type: "date" }, { name: "email", label: "Email", type: "email" }, { name: "phone", label: "Phone" }, { name: "partner_id", label: "Partner", type: "select", options: l.users }, { name: "manager_id", label: "Relationship manager", type: "select", options: l.users }, { name: "address", label: "Address", type: "textarea" }, { name: "notes", label: "Notes", type: "textarea" }]} />)}>Edit</Button>}
     {can("clients.approve") && c.status === "Active" && <Button onClick={() => status("Inactive")}>Make inactive</Button>}

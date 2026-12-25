@@ -9,3 +9,7 @@ openpyxl>=3.1.5,<4
 pypdf>=6
 httpx>=0.28,<1
 anthropic>=2,<3
+# Local neural OCR for onboarding; no third-party document transmission.
+tesserocr>=2.10,<3
+pypdfium2>=4.30,<6
+Pillow>=11,<14

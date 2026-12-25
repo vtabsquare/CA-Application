@@ -1,0 +1,112 @@
+"use client";
+import { useState } from "react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, FileCheck2, FileScan, FileText, LockKeyhole, RefreshCw, ScanLine, Sparkles, UploadCloud, X } from "lucide-react";
+import { Badge, Button, Field, Input, Modal, Note, useToast } from "@/components/ui";
+import { ENTITY } from "@/components/shared";
+import { api, Row, useApi, useLookups, useRefresh } from "@/lib/api";
+
+const KINDS = ["Auto detect", "GST registration", "PAN card", "TAN allotment", "Certificate of incorporation", "Client information"];
+type Candidate = { value: string; evidence: string; method: string; source: string };
+type Result = { filename: string; method: string; kind: string; fields: Record<string, Omit<Candidate,"source">[]>; warnings: string[] };
+type Attachment = { file: File; kind: string; result?: Result; error?: string };
+const FIELDS: Field[] = [
+  { name:"name", label:"Legal name", required:true }, { name:"trade_name", label:"Trade name" },
+  { name:"entity_type", label:"Entity type", type:"select", options:ENTITY, required:true },
+  { name:"pan", label:"PAN" }, { name:"gstin", label:"GSTIN" }, { name:"tan", label:"TAN" },
+  { name:"cin", label:"CIN / LLPIN" }, { name:"incorporated_on", label:"Incorporated on", type:"date" },
+  { name:"email", label:"Email", type:"email" }, { name:"phone", label:"Phone" }, { name:"industry", label:"Industry" },
+  { name:"address", label:"Registered address", type:"textarea", full:true },
+];
+
+export function SmartOnboarding({ onClose, existing, onSaved }: { onClose:()=>void; existing?:Row; onSaved:(id:string)=>void }) {
+  const [docs,setDocs] = useState<Attachment[]>([]), [step,setStep] = useState(0), [running,setRunning] = useState(false), [progress,setProgress] = useState(""),
+    [values,setValues] = useState<Row>({}), [choices,setChoices] = useState<Record<string,Candidate[]>>({}), [confirm,setConfirm] = useState(false), [err,setErr] = useState("");
+  const l=useLookups(), refresh=useRefresh(), toast=useToast(), health=useApi("/health");
+  const add = (files:FileList|null) => {
+    if(!files) return;
+    setErr("");
+    const next=Array.from(files).filter(f=>!docs.some(d=>d.file.name===f.name&&d.file.size===f.size));
+    if(next.some(f=>f.size>20*1024*1024)||[...docs.map(d=>d.file),...next].reduce((a,f)=>a+f.size,0)>25*1024*1024){setErr("Each file must be under 20 MB and the combined size under 25 MB.");return;}
+    if(docs.length+next.length>5){setErr("Choose up to five documents per review.");return;}
+    setDocs(old=>[...old,...next.map(file=>({file,kind:"Auto detect"}))]);
+  };
+  const analyze=async()=>{
+    setRunning(true);setErr("");
+    const analyzed:Attachment[]=[];const all:Record<string,Candidate[]>={};
+    try {
+      for(const [i,d] of docs.entries()){
+        setProgress(`Reading document ${i+1} of ${docs.length}: ${d.file.name}`);
+        const fd=new FormData();fd.append("file",d.file);fd.append("kind",d.kind);if(existing) fd.append("client_id",existing.id);
+        try{
+          const result=await api<Result>("/onboarding/preview","POST",fd);
+          analyzed.push({...d,result,error:undefined});
+          Object.entries(result.fields).forEach(([k,ls])=>{for(const x of ls){(all[k]??=[]).push({...x,source:result.filename});}});
+        }catch(e){analyzed.push({...d,error:e instanceof Error?e.message:"Could not read the file."});}
+      }
+      const mapped:Row={};
+      Object.entries(all).forEach(([k,ls])=>{const unique=[...new Set(ls.map(x=>x.value))]; if(unique.length===1)mapped[k]=unique[0];});
+      setDocs(analyzed);setChoices(all);setValues(mapped);setConfirm(false);setStep(1);
+    }finally{setRunning(false);setProgress("");}
+  };
+  const set=(k:string,v:unknown)=>{setValues(old=>({...old,[k]:v}));setConfirm(false);};
+  const fillCount=Object.values(values).filter(Boolean).length;
+  const save=async(e:React.FormEvent)=>{
+    e.preventDefault();if(!confirm)return;
+    setRunning(true);setErr("");
+    try{
+      const fd=new FormData();fd.append("confirmed","true");if(existing)fd.append("client_id",existing.id);
+      const cleaned=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,typeof v==="string"?v.trim():v]).filter(([,v])=>v!==""&&v!=null));
+      fd.append("values",JSON.stringify(cleaned));
+      for(const d of docs.filter(d=>!d.error))fd.append("attachments",d.file);
+      const r=await api("/onboarding/confirm","POST",fd);
+      toast(existing?"Confirmed client profile updates saved.":"Client created. Complete the onboarding checklist next.");
+      refresh();onSaved(r.id);onClose();
+    }catch(e){setErr(e instanceof Error?e.message:"Unable to save. Try again.");}finally{setRunning(false);}
+  };
+  const fields=existing?FIELDS.map(f=>({...f,required:false})):FIELDS;
+  const preview=(file:File)=>{const url=URL.createObjectURL(file);window.open(url,"_blank","noopener,noreferrer");setTimeout(()=>URL.revokeObjectURL(url),120000);};
+  return <Modal wide title={existing?"Update client from documents":"Intelligent client onboarding"} onClose={()=>{if(!running)onClose();}}>
+    <div className="ca-onboard-top">
+      <div className="ca-onboard-icon"><ScanLine size={24}/></div>
+      <div><h3>Turn documents into client details</h3><p>Private, local document intelligence. Nothing is saved until you confirm.</p></div>
+      <span className="ca-private"><LockKeyhole size={13}/> Local OCR</span>
+    </div>
+    <div className="ca-onboard-steps" aria-label="Onboarding progress">
+      {[["Upload","Source documents"],["Review","Verify and map"]].map(([a,b],i)=><div key={a} className={i===step?"current":i<step?"done":""}><span>{i<step?<Check size={15}/>:i+1}</span><div><strong>{a}</strong><small>{b}</small></div></div>)}
+    </div>
+    {existing&&<div className="ca-client-context mb-4"><FileCheck2 size={19}/><div><strong>{existing.name}</strong><span>{existing.code} · {existing.status} · Existing fields remain unchanged unless you enter a replacement.</span></div></div>}
+    {step===0?<div className="space-y-4">
+      <label className="ca-dropzone" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!running)add(e.dataTransfer.files);}}>
+        <UploadCloud size={34}/><strong>Drop KYC documents here or browse</strong><span>PDF, JPG, PNG, Word, Excel, CSV, JSON, TXT · Up to 5 documents</span>
+        <input type="file" multiple disabled={running} accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.csv,.json,.txt" className="sr-only" onChange={e=>{add(e.target.files);e.currentTarget.value="";}}/>
+      </label>
+      {docs.map((d,i)=><div key={d.file.name+i} className="ca-upload-row">
+        <FileText size={23} className="text-teal shrink-0"/><div className="min-w-0 grow"><button className="truncate font-semibold text-left hover:underline max-w-full" onClick={()=>preview(d.file)}>{d.file.name}</button><p className="text-mute text-xs">{Math.max(1,Math.round(d.file.size/1024))} KB</p></div>
+        <select aria-label={`Document type for ${d.file.name}`} className="input !w-auto max-w-[190px]" value={d.kind} disabled={running} onChange={e=>setDocs(old=>old.map((x,n)=>n===i?{...x,kind:e.target.value}:x))}>{KINDS.map(k=><option key={k}>{k}</option>)}</select>
+        <button aria-label={`Remove ${d.file.name}`} disabled={running} onClick={()=>setDocs(old=>old.filter((_,n)=>n!==i))}><X size={18}/></button>
+      </div>)}
+      {health.data?.demo && <button type="button" disabled={running||docs.length>=5||docs.some(d=>d.file.name==="sample-onboarding.txt")} className="ca-button ca-sample-button" onClick={()=>setDocs(old=>[...old,{file:new File(["GST Registration Certificate\nLegal Name: Example Advisory Private Limited\nTrade Name: Example Advisory\nConstitution of Business: Private Limited Company\nGSTIN: 33AAACX1234A1Z5\nRegistered address: 17 Example Road, Coimbatore\nEmail: example@example.test"],"sample-onboarding.txt",{type:"text/plain"}),kind:"GST registration"}])}><FileScan size={15}/> Try a fictional sample document</button>}
+      <div className="ca-kyc-hints">{["GST registration certificate","PAN card","TAN allotment","Incorporation certificate","Client information sheet"].map(x=><span key={x}><CheckCircle2 size={14}/>{x}</span>)}</div>
+      {err&&<Note tone="warn">{err}</Note>}
+      {running&&<div className="ca-processing" role="status"><RefreshCw size={18} className="animate-spin"/> {progress}</div>}
+      <div className="flex justify-end gap-2"><Button disabled={running} onClick={onClose}>Cancel</Button><Button kind="primary" busy={running} disabled={!docs.length} onClick={analyze}><Sparkles size={16}/> Analyze and map<ArrowRight size={15}/></Button></div>
+    </div>:<form onSubmit={save} className="space-y-4">
+      <div className="ca-review-summary"><div><strong>{fillCount}</strong><span>Proposed / entered fields</span></div><div><strong>{docs.filter(d=>d.result).length}/{docs.length}</strong><span>Documents analyzed</span></div><div><strong>{Object.values(choices).filter(ls=>new Set(ls.map(x=>x.value)).size>1).length}</strong><span>Fields with alternatives</span></div></div>
+      <div className="ca-review-docs">{docs.map((d,i)=><div key={i}><FileText size={18}/><div className="grow min-w-0"><button type="button" onClick={()=>preview(d.file)} className="font-semibold text-left break-all hover:underline">{d.file.name}</button><small>{d.error||`${d.result?.kind} · ${d.result?.method}`}</small>{d.result?.warnings.filter(w=>!w.startsWith("Review every")).map(w=><small key={w} className="text-amber-800">{w}</small>)}</div><Badge tone={d.error?"bad":"good"}>{d.error?"Not attached":"Read"}</Badge></div>)}</div>
+      <Note tone="warn">Check every proposed value against its source. Select competing values or type a correction. Blank fields will not overwrite an existing client; legal name and entity type are required for a new client. OCR cannot verify authenticity.</Note>
+      <div className="grid gap-3 md:grid-cols-2">
+      {fields.map(f=>{const ls=choices[f.name]||[],distinct=[...new Set(ls.map(c=>c.value))],current=existing?.[f.name];return <div key={f.name} className={`ca-map-field ${f.full?"md:col-span-full":""}`}>
+        <div className="flex items-center justify-between mb-1 gap-1"><span className="text-xs font-medium text-mute">{ls.length?`${ls.length} source match${ls.length===1?"":"es"}`:"Manual entry"}</span>{distinct.length>1?<Badge tone="warn">Choose value</Badge>:ls.length?<Badge tone="info">Detected</Badge>:null}</div>
+        {current&&<p className="text-xs text-mute mb-1">Saved value: {String(current)}</p>}
+        <Input f={f} value={values[f.name]} set={v=>set(f.name,v)}/>
+        {distinct.length>1&&<select aria-label={`Choose detected ${f.label}`} className="input mt-2" value={distinct.includes(values[f.name])?values[f.name]:""} onChange={e=>set(f.name,e.target.value)}><option value="">Select a proposal</option>{distinct.map(x=><option key={x}>{x}</option>)}</select>}
+        {ls.length>0&&<details className="ca-source"><summary>Source evidence ({ls.length})</summary>{ls.map((x,i)=><div key={i}><b>{x.source}</b> · {x.method}<br/>{x.evidence}</div>)}</details>}
+      </div>})}
+      {!existing&&["partner_id","manager_id"].map((k,i)=><div className="ca-map-field" key={k}><Input f={{name:k,label:i?"Relationship manager":"Partner",type:"select",options:l.users}} value={values[k]} set={v=>set(k,v)}/></div>)}
+      </div>
+      {err&&<Note tone="bad">{err}</Note>}
+      <label className="ca-confirm-check"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/><span><strong>I have checked the values against the source documents.</strong><small>Save only the reviewed values and attach successfully analyzed files to the private client record. The existing approval checklist remains required.</small></span></label>
+      <div className="flex flex-wrap justify-between gap-2"><Button disabled={running} onClick={()=>{setStep(0);setConfirm(false);setErr("");}}><ArrowLeft size={15}/> Back to uploads</Button><Button type="submit" kind="primary" busy={running} disabled={!confirm||!fillCount}><Check size={17}/> {existing?"Confirm and update profile":"Confirm and create client"}</Button></div>
+    </form>}
+  </Modal>;
+}

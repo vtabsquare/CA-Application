@@ -1,4 +1,5 @@
 "use client";
+import { ArrowRight, CheckCircle2, FileCheck2, FileScan, LockKeyhole, ShieldCheck, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Logo } from "@/components/shell";
 import { Button, Form } from "@/components/ui";
@@ -16,15 +17,24 @@ export default function Login() {
   };
   return (
     <main className="ca-login grid min-h-screen lg:grid-cols-2">
-      <div className="ca-login-hero hidden flex-col justify-between bg-navy p-10 text-white lg:flex">
-        <Logo light />
-        <div className="ca-login-copy"><p className="ca-login-headline">The intelligent digital office for <em>Chartered Accountants.</em></p><p className="mt-5 max-w-md text-slate-300">Clients, audits, GST, compliance, documents and billing in one place, with AI that drafts and people who decide.</p></div>
-        <p className="text-slate-400">VTAB Square</p>
-      </div>
-      <div className="ca-login-panel flex items-center justify-center p-5">
-        <div className="ca-login-box w-full max-w-sm">
-          <div className="mb-8 lg:hidden"><Logo /></div>
-          <h1 className="ca-login-title mb-5 text-[22px] font-semibold">Sign in</h1>
+      <section className="ca-login-hero hidden flex-col lg:flex">
+        <div className="ca-login-brand"><Logo light /><span>Practice management for Chartered Accountants</span></div>
+        <div className="ca-login-copy">
+          <p className="ca-login-headline">Every client.<br/>Every deadline.<br/><em>One intelligent office.</em></p>
+          <p className="ca-login-description">Manage your practice, from document-led onboarding and audit to compliance and billing.</p>
+          <div className="ca-login-showcase">
+            <div className="ca-login-showcase-head"><span className="ca-login-showcase-icon"><Sparkles size={20}/></span><div><strong>Intelligent onboarding</strong><span>Review, confirm and reuse client information.</span></div><ShieldCheck size={20}/></div>
+            <div className="ca-login-flow"><div><FileScan size={22}/><span>Upload KYC</span></div><ArrowRight size={15}/><div><FileCheck2 size={22}/><span>Review details</span></div><ArrowRight size={15}/><div><CheckCircle2 size={22}/><span>Client ready</span></div></div>
+          </div>
+        </div>
+        <div className="ca-login-foot"><span>VTAB Square Private Limited</span><span><LockKeyhole size={14}/> Role-based workspace</span></div>
+      </section>
+      <section className="ca-login-panel flex items-center justify-center">
+        <div className="ca-login-box w-full">
+          <div className="mb-6 lg:hidden"><Logo /></div>
+          <div className="ca-login-lock"><LockKeyhole size={21}/></div>
+          <h1 className="ca-login-title">Welcome back.</h1>
+          <p className="ca-login-subtitle">Sign in to your CA360 workspace.</p>
           <Form key={pick} initial={pick ? { email: `${pick}@demo.ca360.test`, password: "Demo@12345" } : {}} submit={mfa ? "Verify and sign in" : "Sign in"} onSubmit={go}
             fields={[{ name: "email", label: "Email", type: "email", required: true }, { name: "password", label: "Password", type: "password", required: true }, { name: "code", label: "6-digit code from your authenticator app", show: () => mfa, required: true }]} />
           {data?.demo && (
@@ -35,7 +45,7 @@ export default function Login() {
             </div>
           )}
         </div>
-      </div>
+      </section>
     </main>
   );
 }

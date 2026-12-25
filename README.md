@@ -63,3 +63,12 @@ Set `DATABASE_URL=postgresql://user:password@host:5432/name` in `.env` and resta
 ## Before using real client data
 
 This release runs on one computer and has not been checked by a CA, a lawyer or a security tester. Please read [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) for what is not built, and the go-live list in [documentation/ARCHITECTURE.md](documentation/ARCHITECTURE.md).
+
+
+## Smart onboarding (document intelligence)
+
+From **Clients → Smart onboarding**, choose up to five KYC documents, then **Analyze and map**. Supported document types include GST registration, PAN card, TAN allotment, incorporation certificate and client information sheets. Digital PDF, Word, Excel, text, CSV, JSON and scanned PDF/JPG/PNG are supported. Local English neural OCR processes images and up to the first three pages of scanned PDFs; source-based field mapping proposes values without calling an external model. No guessing of missing identifiers; review and edit all suggestions, especially conflicts or OCR errors.
+
+The preview is read-only. After ticking the confirmation, save the client profile and attach successfully analyzed documents privately. For an existing client use **Extract documents** on their profile; only nonblank confirmed changes are applied. The normal onboarding checklist, risk assessment and professional activation remain separate. The application checks identifier formats and PAN/GSTIN agreement, not authenticity or official registry status. A fictional demo document can be selected from the wizard.
+
+The saved client master can be reused on engagements and tasks through **Use client defaults**, in GST via saved registrations, and in billing via the selected agreed engagement (service and fee). Review each suggested form before saving. No external LLM key is needed for onboarding; other AI agents remain subject to their original provider configuration. The bundled English OCR model is licensed Apache 2.0 (see backend/app/services/ocr_data).
