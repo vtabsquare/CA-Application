@@ -174,3 +174,46 @@ def test_image_and_pdf_document_analysis():
     assert r["kind"]=="Certificate of incorporation"
     assert r["fields"]["name"][0]["value"]=="EXAMPLE ADVISORY PRIVATE LIMITED",r
     assert r["fields"]["cin"][0]["value"]=="U72900TN2019PTC123456",r
+
+
+def test_disclaimer_is_not_a_client_address():
+    doc="""CERTIFICATE OF INCORPORATION
+Mailing Address as per record available in Registrar of Companies office:
+Central Registration Centre Disclaimer: This certificate only evidences incorporation.
+It is neither a licence nor permission to conduct business or solicit deposits.
+Registration status can be verified at www.mca.gov.in
+"""
+    r=onboarding.extract(doc,kind="Certificate of incorporation")
+    assert not r["fields"],r
+
+def test_gstr_wrong_selection_cannot_extract_recipient_identifier():
+    doc="""FORM GSTR-1
+Details of outward supplies made by the taxpayer
+2. (a) Legal name of the registered person EXAMPLE ADVISORY PRIVATE LIMITED
+4. B2B invoices
+GSTIN of recipient: 33BBBBB0001B1Z5
+"""
+    r=onboarding.extract(doc,kind="GST registration",filename="GSTR1_33AAACX1234A1Z5.pdf")
+    assert r["kind"]=="GST return"
+    assert r["fields"]["name"][0]["value"]=="EXAMPLE ADVISORY PRIVATE LIMITED"
+    assert "gstin" not in r["fields"] and "pan" not in r["fields"]
+    assert "BBBBB" not in json.dumps(r)
+    assert any("Selected GST registration" in w for w in r["warnings"])
+
+def test_demo_pdfs_layout_ocr_and_manual_type_correction():
+    from pathlib import Path
+    directory=Path(__file__).resolve().parents[2]/"frontend/public/demo"
+    coi=directory/"sample-incorporation.pdf"
+    gst=directory/"sample-gstr1.pdf"
+    r=onboarding.analyze(coi.name,coi.read_bytes())
+    assert "OCR" in r["method"],r
+    assert r["kind"]=="Certificate of incorporation"
+    f=r["fields"]
+    expected={"cin":"U72900TN2019PTC123456","pan":"AAACX1234A","name":"EXAMPLE ADVISORY PRIVATE LIMITED","address":"17 Example Road Coimbatore, Tamil Nadu 641001","incorporated_on":"2019-02-21","entity_type":"Private Limited Company"}
+    for k,v in expected.items(): assert [x["value"] for x in f[k]]==[v],(k,r)
+    g=onboarding.analyze(gst.name,gst.read_bytes(),"GST registration")
+    assert g["kind"]=="GST return" and "layout" in g["method"].lower(),g
+    assert any("Selected GST registration" in w for w in g["warnings"])
+    for k,v in {"gstin":"33AAACX1234A1Z5","pan":"AAACX1234A","name":"EXAMPLE ADVISORY PRIVATE LIMITED","trade_name":"EXAMPLE ADVISORY","entity_type":"Private Limited Company"}.items():
+        assert [x["value"] for x in g["fields"][k]]==[v],(k,g)
+    assert "BBBBB" not in json.dumps(g)

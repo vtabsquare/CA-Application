@@ -7,16 +7,18 @@ const normName = (s:string)=>s.toUpperCase().replace(/\bPVT\.?\s*LTD\.?\b/g,"PRI
 const norm = (s:string)=>s.toUpperCase().replace(/[^A-Z0-9]/g,"");
 const vals=(r:Result|undefined,k:string)=>[...new Set((r?.fields[k]||[]).map(x=>x.value))];
 const eligible=(r:Result|undefined)=>!!r && Object.keys(r.fields).length>0 && !["Irrelevant document","Unrecognised document"].includes(r.kind);
+export const hasIdentity=(r:Result|undefined)=>eligible(r) && ["name","pan","cin","gstin"].some(k=>vals(r,k).length===1) && ["name","pan","cin","gstin"].every(k=>vals(r,k).length<=1);
+const strength=(r:Result|undefined)=>20*(vals(r,"name").length===1?1:0)+22*(vals(r,"cin").length===1?1:0)+18*(vals(r,"pan").length===1?1:0)+12*(vals(r,"gstin").length===1?1:0)+3*(vals(r,"entity_type").length===1?1:0);
 const company=(r:Result|undefined)=>r?.kind==="Certificate of incorporation" || vals(r,"entity_type").some(x=>!["Individual","Proprietorship"].includes(x)) || vals(r,"pan").some(x=>x[3]==="C");
 const personal=(r:Result|undefined)=>r?.subject==="personal" || r?.kind==="Aadhaar card" || vals(r,"pan").some(x=>x[3]==="P") && r?.kind==="PAN card";
 const priority=(r:Result|undefined)=>["Certificate of incorporation","GST registration","GST return","PAN card","TAN allotment","Client information","Aadhaar card"].indexOf(r?.kind||"");
 const match=(a:string[], b:string[], formatter:(s:string)=>string)=>a.some(x=>b.some(y=>formatter(x)===formatter(y)));
 const identity=(r:Result|undefined)=>({name:vals(r,"name"),pan:vals(r,"pan"),cin:vals(r,"cin"),entity_type:vals(r,"entity_type")});
 export function planReview(rs:(Result|undefined)[], existing?:Identity, chosen?:number):{decisions:ReviewDecision[];anchor:number} {
-  const viable=rs.map((r,i)=>({r,i})).filter(x=>eligible(x.r));
-  viable.sort((a,b)=>(priority(a.r)-priority(b.r))||(Object.keys(b.r!.fields).length-Object.keys(a.r!.fields).length));
+  const viable=rs.map((r,i)=>({r,i})).filter(x=>hasIdentity(x.r));
+  viable.sort((a,b)=>(strength(b.r)-strength(a.r))||(priority(a.r)-priority(b.r)));
   // Existing client identity takes precedence over a newly uploaded source.
-  const anchor=existing?.name ? -1 : (chosen!==undefined && eligible(rs[chosen]) ? chosen : viable[0]?.i??-1);
+  const anchor=existing?.name ? -1 : (chosen!==undefined && hasIdentity(rs[chosen]) ? chosen : viable[0]?.i??-1);
   const ref=anchor>=0 ? identity(rs[anchor]) : {name:existing?.name?[existing.name]:[],pan:existing?.pan&&/^[A-Z]{5}\d{4}[A-Z]$/i.test(existing.pan)?[existing.pan]:[],cin:existing?.cin?[existing.cin]:[],entity_type:existing?.entity_type?[existing.entity_type]:[]};
   const refCompany=anchor>=0?company(rs[anchor]):!!existing?.entity_type&&!["Individual","Proprietorship"].includes(existing.entity_type);
   const refPersonal=anchor>=0?personal(rs[anchor]):existing?.entity_type==="Individual";
@@ -25,6 +27,7 @@ export function planReview(rs:(Result|undefined)[], existing?:Identity, chosen?:
     const a=identity(r);
     if(i===anchor) return {included:true,reason:"Primary identity source",override:false};
     if((refCompany&&personal(r))||(refPersonal&&company(r))) return {included:false,reason:"Different identity type — excluded; personal KYC must not overwrite company details.",override:false};
+    if(!hasIdentity(r)) return {included:false,reason:"No reliable legal identity in this file. Include supplementary fields only after checking that they belong to this client.",override:!["name","pan","cin","gstin"].some(k=>vals(r,k).length>1)};
     for(const key of ["pan","cin"] as const) {
       if(ref[key].length && a[key].length && !match(ref[key],a[key],norm)) return {included:false,reason:"Different legal identifier — excluded. Choose it as primary only if onboarding that entity.",override:false};
     }

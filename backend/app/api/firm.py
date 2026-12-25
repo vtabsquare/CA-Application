@@ -315,6 +315,6 @@ def health(req: Request):
 
     with engine.connect() as c:
         c.execute(select(1))
-    return {"status": "ok", "demo": settings.demo, "database": engine.dialect.name, "release": "2026.12.25-executive-access"}
+    return {"status": "ok", "demo": settings.demo, "database": engine.dialect.name, "release": "2026.12.25-document-layout"}
 
 

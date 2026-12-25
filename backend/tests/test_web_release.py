@@ -9,4 +9,4 @@ def test_login_html_revalidation():
     assert "no-store" in response.headers["cache-control"]
     assert "Welcome back." in response.text
     assert "CA360 WORKSPACE" in response.text
-    assert c.get("/api/v1/health").json()["release"]=="2026.12.25-executive-access"
+    assert c.get("/api/v1/health").json()["release"]=="2026.12.25-document-layout"

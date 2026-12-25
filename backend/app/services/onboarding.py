@@ -25,7 +25,7 @@ FIELDS = ("name", "trade_name", "entity_type", "pan", "tan", "cin", "gstin", "em
 _ocr_lock = threading.BoundedSemaphore(1)
 
 
-def _ocr(name: str, data: bytes, retry: bool = False) -> tuple[str, str]:
+def _ocr(name: str, data: bytes, retry: bool = False, page_limit: int = 3) -> tuple[str, str]:
     if not _ocr_lock.acquire(timeout=8):
         return "", "OCR is busy. Try this document again shortly."
     try:
@@ -67,7 +67,7 @@ def _ocr(name: str, data: bytes, retry: bool = False) -> tuple[str, str]:
                 doc = pdfium.PdfDocument(data)
                 try:
                     texts = []
-                    for i in range(min(len(doc), 3)):
+                    for i in range(min(len(doc), page_limit)):
                         page = doc[i]
                         try:
                             w, h = page.get_size()
@@ -78,7 +78,7 @@ def _ocr(name: str, data: bytes, retry: bool = False) -> tuple[str, str]:
                                 bitmap.close()
                         finally:
                             page.close()
-                    return "\n".join(texts), "Local OCR (first 3 PDF pages)" if len(doc) > 3 else "Local OCR"
+                    return "\n".join(texts), f"Local OCR (first {page_limit} PDF pages)" if len(doc) > page_limit else "Local OCR"
                 finally:
                     doc.close()
             with Image.open(io.BytesIO(data)) as image:
@@ -119,9 +119,32 @@ AADHAAR = re.compile(r"\b(?:AADHAAR|AADHAR|ADHAAR|UIDAI|UNIQUE IDENTIFICATION AU
 PAN_CARD = re.compile(r"permanent\s+account\s+number(?:\s+card)?|income\s+tax\s+department", re.I)
 TAN_DOC = re.compile(r"\bTAN\s+(?:allotment|registration)|tax deduction (?:and collection )?account number", re.I)
 ENTITY_LABELS = r"constitution of business|entity type|type of entity|constitution"
-NAME_LABELS = r"legal name(?: of (?:the )?(?:business|registered person|taxpayer|tax payer))?|client name|name of (?:the )?(?:company|business|entity|registered person|taxpayer|tax payer)|company name|registered name"
-ADDRESS_LABELS = r"address of principal place of business|principal place of business(?: address)?|registered office address|address of registered office|registered address|mailing address(?: as per record available in registrar of companies office)?|address"
-LABELS = re.compile(r"(?i)^(?:\d+[.)]?\s*(?:\([a-z]\)|[a-z][.)])?\s*)?(?:" + NAME_LABELS + "|" + ENTITY_LABELS + "|" + ADDRESS_LABELS + r"|trade name|GSTIN|PAN|TAN|CIN|date of|period|financial year|email|phone|mobile|registration number|validity|type of registration|signature|details of|additional place|name of|designation)\b")
+NAME_LABELS = r"legal name(?: of (?:the )?(?:business|registered person|taxpayer|tax payer|applicant))?(?:\s*\(as per PAN\))?|client name|name of (?:the )?(?:company|business|entity|registered person|taxpayer|tax payer)|company name|registered name"
+ADDRESS_LABELS = r"address of principal place of business|principal place of business(?: address)?|registered office address|address of (?:the )?registered office|registered address|mailing address(?: as per (?:the )?record(?:s)? available in (?:the )?registrar of companies(?:[’']?) office)?|address"
+# Row prefixes from GST portal tables can be 2(a), 2. (a), (b), 2.b, etc.
+ROW_PREFIX = r"(?:\d+[.)]?\s*)?(?:\([a-z]\)|[a-z][.)])?[.)]?\s*"
+LABELS = re.compile(r"(?i)^" + ROW_PREFIX + r"(?:" + NAME_LABELS + "|" + ENTITY_LABELS + "|" + ADDRESS_LABELS + r"|trade name|GSTIN|PAN|TAN|CIN|corporate identity number|permanent account number|tax deduction|date of|period|financial year|tax period|ARN|acknowledgement|email|phone|mobile|registration number|validity|type of registration|signature|details of|additional place|name of|designation)\b")
+FOOTER = re.compile(r"(?i)\b(?:central registration cent(?:re|er)|disclaimer|this certificate (?:only|does|is|evidences)|documents and declarations|neither a licen[cs]e|permission to conduct|solicit deposits|registration status|sector regulator|www\.mca\.gov\.in|digitally signed|signature valid|digital signature|registrar of companies|government of india|ministry of corporate affairs|issued pursuant|companies act[, ]|registrar of limited liability partnerships)\b")
+RETURN_BOUNDARY = re.compile(r"(?i)^\s*(?:\d+[A-Z]*(?:[.,/ -]+\d*[A-Z]+)*[.)]?\s*)?(?:B2B(?:A)?\b|B2C(?:S|L|A)?\b|HSN[- ]wise|summary of outward supplies|taxable outward supplies|details of (?:outward|inward) supplies made (?:to|by) (?:registered|unregistered) persons|GSTIN\s*(?:/\s*UIN)?\s+of\s+(?:recipient|supplier)|invoice (?:number|no\.?|details)|table\s+[3-9]|amendments to|advance received|nil rated|export invoices|credit/debit notes|nature of supplies)\b")
+COMPANY_SUFFIX = r"(?:PRIVATE\s+LIMITED|PVT\.?\s*LTD\.?|PUBLIC\s+LIMITED|LIMITED\s+LIABILITY\s+PARTNERSHIP|LLP|LIMITED|LTD\.?)"
+COMPANY_WORDS = re.compile(r"[A-Za-z0-9][A-Za-z0-9 &.,'()\-/]{1,175}\s+" + COMPANY_SUFFIX + r"$", re.I)
+BAD_NAME = re.compile(r"(?i)\b(?:hereby certif|incorporated|certificate of|companies act|limited by shares|limited by guarantee|registrar of companies|government of india|ministry of corporate affairs|central registration cent(?:re|er)|disclaimer|under the provisions|tax period|financial year|trade name|legal name|the company is|form gstr|invoice|registered person|signature|registration status|mailing address)\b")
+
+def _valid_name(value):
+    return bool(re.search(r"[A-Za-z]",value) and not BAD_NAME.search(value)
+                and not LABELS.match(value) and value.lower() not in ("n/a","nil","none","not applicable","na"))
+
+def _valid_address(value):
+    # A document footer/disclaimer is not a postal address. Require fairly
+    # strong postal evidence instead of accepting arbitrary following prose.
+    return bool(not FOOTER.search(value) and not re.search(r"(?i)\b(?:licen[cs]e or permission|business or solicit|can be verified|documents of the applicant|income tax department)\b",value)
+                and (re.search(r"\b[1-9]\d{5}\b",value) or
+                     re.search(r"(?i)\b(?:road|street|lane|avenue|nagar|colony|floor|building|flat|plot|village|district|taluk|ward|door|block|cross|main|sector|p\.?o\.?|pin code)\b",value))
+                and len(value.split())>=3)
+
+def _clean_address(value):
+    value = re.split(FOOTER,value,maxsplit=1)[0].strip(" ,;:-")
+    return value if _valid_address(value) else ""
 
 
 def _kind(text: str, filename: str = "") -> tuple[str, str]:
@@ -130,10 +153,10 @@ def _kind(text: str, filename: str = "") -> tuple[str, str]:
     # Positive document headers precede generic exclusion (e.g. returns include invoices).
     if INC.search(header):
         return "Certificate of incorporation", "Document content"
-    if GST_CERT.search(header) and re.search(r"GST|goods and services tax", header, re.I):
-        return "GST registration", "Document content"
     if RETURN.search(header):
         return "GST return", "Document content"
+    if GST_CERT.search(header) and re.search(r"GST|goods and services tax", header, re.I):
+        return "GST registration", "Document content"
     if IGNORE.search(header):
         return "Irrelevant document", "Unsupported document"
     if AADHAAR.search(header) or re.search(r"(?:government of india|govt\.? of india)", header, re.I) and re.search(r"\b(?:DOB|year of birth|male|female)\b", header, re.I):
@@ -164,6 +187,15 @@ def _kind(text: str, filename: str = "") -> tuple[str, str]:
 def _clean(text):
     text = unicodedata.normalize("NFKC", text or "").replace("\x00", "").replace("\r", "\n")
     text = re.sub(r"[\u200b-\u200f\ufeff]", "", text)
+    # PDF content commonly wraps these labels and stores populated fields in
+    # an order different from their visual positions.
+    text = re.sub(r"(?i)(legal name of (?:the )?registered)\s*\n+\s*(person)",r"\1 \2",text)
+    text = re.sub(r"(?i)(corporate identity)\s*\n+\s*(number)",r"\1 \2",text)
+    text = re.sub(r"(?i)(permanent account)\s*\n+\s*(number)",r"\1 \2",text)
+    text = re.sub(r"(?i)(tax deduction and collection account)\s*\n+\s*(number)",r"\1 \2",text)
+    text = re.sub(r"(?i)(trade name,?\s*)\n+\s*(if any)",r"\1 \2",text)
+    # Split multiple numbered header labels concatenated onto one visual row.
+    text = re.sub(r"(?i)[ \t]+(?=(?:\d+[.)]?\s*)?(?:\([a-d]\)|\d+[.)])\s*(?:legal name|trade name|GSTIN|ARN|date of ARN|financial year|tax period)\b)","\n",text)
     return [re.sub(r"[^\S\n]+", " ", x).strip(" |") for x in text.splitlines() if x.strip()]
 
 
@@ -180,13 +212,20 @@ def extract(text: str, kind: str = "Auto detect", filename: str = "") -> dict:
     lines = _clean(text)
     joined = "\n".join(lines)
     detected, classification = _kind(joined, filename)
+    requested = kind
+    warnings = []
     if kind == "Auto detect":
         kind = detected
     elif detected == "Irrelevant document":
         kind = detected
+    elif detected not in ("Unrecognised document", "Client information") and detected != requested and (
+        classification == "Document content" or detected == "GST return" and requested == "GST registration"):
+        # Content wins over an accidental manual selection. A named GSTR
+        # return must never be processed with the wider GST certificate parser.
+        kind = detected
+        warnings.append(f"Selected {requested}; detected {kind}. Using the detected document format.")
     else:
         classification = "Manually selected"
-    warnings = []
     if kind in ("Unrecognised document", "Irrelevant document"):
         return {"kind":kind,"classification":classification,"fields":{},"warnings":["Excluded: this document is not a supported client identity source."]}
     if classification == "Filename hint":
@@ -202,41 +241,59 @@ def extract(text: str, kind: str = "Auto detect", filename: str = "") -> dict:
             value, evidence = redact(value), redact(evidence)
             if "[ID redacted]" in value:
                 return
-        if field in ("name", "trade_name") and (not re.search(r"[A-Za-z]", value) or LABELS.match(value) or value.lower() in ("n/a", "nil", "none", "not applicable")):
+        if field in ("name", "trade_name") and not _valid_name(value):
             return
+        if field == "address":
+            value = _clean_address(value)
+            if not value:
+                return
         equal = _names_equal if field in ("name", "trade_name") else lambda a,b: a.casefold() == b.casefold()
         if not any(equal(x["value"], value) for x in out.get(field, [])):
             out.setdefault(field, []).append({"value":value,"evidence":evidence[:250],"method":method})
 
-    # GST returns contain third-party transaction registers. Only read the header.
+    # Return identity comes strictly from the taxpayer header (not supplier
+    # or recipient records). Stop even when the taxpayer GSTIN is unreadable.
     header_lines = lines
     if kind == "GST return":
         header_lines = []
-        for line in lines[:75]:
-            if re.search(r"(?i)^(?:3\s*[.)]?\s*(?:a|b)?\s*[.)]?\s*)?(?:details of (?:outward|inward) supplies|outward supplies(?: made)?|B2B(?: invoices)?|B2C(?: invoices)?|GSTIN\s*(?:/\s*UIN)?\s+of\s+(?:recipient|supplier)|invoice (?:number|no\.|details)|table\s+[3-9])\b",line):
-                # A title alone can precede header fields; stop only after GST identity is present.
-                if any(re.search(GST,x.upper()) for x in header_lines):
-                    break
+        for line in lines[:90]:
+            if RETURN_BOUNDARY.search(line):
+                break
             header_lines.append(line)
     source = "\n".join(header_lines)
     flat = " ".join(header_lines)
 
     def labelled(field, labels, pattern=None, multiline=False):
         for i,line in enumerate(header_lines):
-            m = re.match(r"^(?:\d+[.)]?\s*(?:\([a-z]\)|[a-z][.)])?[.)]?\s*)?(?:" + labels + r")(?![A-Za-z])\s*[:.–|\-]*\s*(.*)$",line,re.I)
+            m = re.match(r"^" + ROW_PREFIX + r"(?:" + labels + r")(?![A-Za-z])\s*[:.–|\-]*\s*(.*)$",line,re.I)
             if not m:
                 continue
             val = m[1].strip()
+            if field == "address" and FOOTER.search(val):
+                val = re.split(FOOTER,val,maxsplit=1)[0].strip()
+                if not val:
+                    continue
             # Table cells often place labels on one line and values on the next.
             following = []
-            for nxt in header_lines[i+1:i+(7 if multiline else 2)]:
-                if LABELS.match(nxt) or re.match(r"^\d+[.)]\s|^\d{1,2}\s+[A-Za-z].*:",nxt):
+            for nxt in header_lines[i+1:i+(8 if multiline else (4 if field in ("name","trade_name") and not val else 2))]:
+                if LABELS.match(nxt) or re.match(r"^\d+[.)]\s|^\d{1,2}\s+[A-Za-z].*:",nxt) or (field in ("address","name","trade_name") and FOOTER.search(nxt)) or RETURN_BOUNDARY.search(nxt):
                     break
                 if not multiline and val:
+                    # Company suffix is sometimes wrapped into its own line.
+                    if field in ("name","trade_name") and re.fullmatch(r"(?:PRIVATE|PUBLIC)?\s*(?:LIMITED|LTD\.?|LLP|LIMITED LIABILITY PARTNERSHIP)",nxt,re.I):
+                        following.append(nxt)
                     break
                 if kind == "Aadhaar card" and re.search(r"(?i)\b(?:UIDAI|VID|help@|www\.|1947|aadhaar|government of india)\b|(?:\d{4}[ -]?){2}\d{4}",nxt):
                     break
                 following.append(nxt)
+                if not multiline and field in ("name","trade_name"):
+                    # One value row is enough, unless a standalone suffix
+                    # immediately follows; the next header label is never consumed.
+                    if i+2 < len(header_lines) and re.fullmatch(r"(?:PRIVATE|PUBLIC)?\s*(?:LIMITED|LTD\.?|LLP)",header_lines[i+2],re.I):
+                        following.append(header_lines[i+2])
+                    break
+                if not multiline:
+                    break
                 if multiline and re.search(r"\b\d{6}\b",nxt):
                     break
             if following:
@@ -244,6 +301,11 @@ def extract(text: str, kind: str = "Auto detect", filename: str = "") -> dict:
             # Common multi-cell row layouts need not be blindly interpreted.
             if pattern:
                 mm = re.search(pattern,val,re.I)
+                if not mm and field in ("pan","tan","cin","gstin"):
+                    # OCR/PDF spacing can break an otherwise complete ID.
+                    compact=re.sub(r"\s+","",val)
+                    if re.fullmatch(pattern,compact,re.I):
+                        mm=re.fullmatch(pattern,compact,re.I)
                 if mm:
                     add(field,mm[0].upper() if field in ("pan","tan","cin","gstin") else mm[0],line+" "+val,"Format + label")
             elif val:
@@ -254,15 +316,17 @@ def extract(text: str, kind: str = "Auto detect", filename: str = "") -> dict:
             add(field,m[0],m[0],"Format match")
 
     if kind == "GST registration":
-        identifiers("gstin",GST)
+        labelled("gstin",r"GSTIN|GST registration number|registration number",GST)
+        if not out.get("gstin"):
+            identifiers("gstin",GST)
     elif kind == "GST return":
         # Extract only an explicit registrant GSTIN; don't scan transaction rows.
-        labelled("gstin",r"GSTIN(?: of (?:the )?(?:registered person|taxpayer|tax payer))?(?!\s+of\s)|GST registration number",GST)
+        labelled("gstin",r"(?:GSTIN|GST Identification Number)(?: of (?:the )?(?:registered person|taxpayer|tax payer))?(?!\s+of\s)|GST registration number",GST)
         if not out.get("gstin"):
             # Portal returns can have a lone GSTIN in a short first-page header.
             early = "\n".join(header_lines[:15])
             found = list(dict.fromkeys(re.findall(r"(?<![A-Z0-9])"+GST+r"(?![A-Z0-9])",early.upper())))
-            if len(found)==1:
+            if len(found)==1 and re.search(r"(?i)\bGSTIN\b|GST Identification Number",early):
                 add("gstin",found[0],found[0],"Return header format")
     if kind == "Client information":
         labelled("gstin",r"GSTIN|GST registration number",GST)
@@ -278,9 +342,12 @@ def extract(text: str, kind: str = "Auto detect", filename: str = "") -> dict:
             identifiers("tan",TAN)
     if kind in ("Certificate of incorporation","Client information"):
         identifiers("cin",r"(?:"+CIN+"|"+LLPIN+")")
+        if not out.get("cin"):
+            for match in re.finditer(r"(?i)(?<![A-Z0-9])([LU]\s*\d{5}\s*[A-Z]{2}\s*\d{4}\s*[A-Z]{3}\s*\d{6})(?![A-Z0-9])",source):
+                add("cin",re.sub(r"\s+","",match[1]).upper(),match[0],"Spaced CIN format")
     if kind=="Certificate of incorporation":
         for field,pattern,label in [("pan",PAN,r"permanent account number\s*(?:\(PAN\))?"),("tan",TAN,r"tax deduction(?: and collection)? account number\s*(?:\(TAN\))?")]:
-            for m in re.finditer(label+r"(?:\s+of\s+the\s+company)?\s*(?:is|:)?\s*("+pattern+r")\b",flat,re.I):
+            for m in re.finditer(label+r"(?:\s+of\s+(?:the\s+)?company)?\s*(?:is|:)?\s*("+pattern+r")\b",flat,re.I):
                 add(field,m[1].upper(),m[0],"Certificate phrase")
 
     if kind=="Aadhaar card":
@@ -313,14 +380,25 @@ def extract(text: str, kind: str = "Auto detect", filename: str = "") -> dict:
     else:
         labelled("name",NAME_LABELS)
         if kind=="Certificate of incorporation":
-            match = re.search(r"(?:hereby\s+)?certif(?:y|ies)\s+that\s+(.{2,200}?)\s+(?:is|has been|was)\s+(?:hereby\s+)?incorporated\b",flat,re.I)
-            if match:
-                add("name",match[1],match[0],"Certificate phrase")
-            # Certificate can print company name as a standalone uppercase row.
+            # Newer MCA certificates can have the name in a separate
+            # text box, before/after the certification phrase, or over rows.
+            for match in re.finditer(r"(?i)(?:hereby\s+)?certif(?:y|ies)\s+that\s+(.{2,200}?)\s+(?:is|has been|was)\s+(?:hereby\s+)?incorporated\b",flat):
+                value=match[1]
+                value=re.split(r"(?i)\s+(?:having|bearing|with)\s+(?:the\s+)?(?:CIN|corporate identity number)",value,maxsplit=1)[0]
+                if COMPANY_WORDS.fullmatch(value) or _valid_name(value):
+                    add("name",value,match[0],"Certificate phrase")
             if not out.get("name"):
-                for line in header_lines[:35]:
-                    if re.fullmatch(r"[A-Z0-9][A-Z0-9 &.,'()\-/]{2,180}\s+(?:PRIVATE LIMITED|PUBLIC LIMITED|LIMITED LIABILITY PARTNERSHIP|LLP|LIMITED)",line) and not re.search(r"MINISTRY|GOVERNMENT|REGISTRAR|CERTIFICATE",line):
-                        add("name",line,line,"Company name layout")
+                # Select a standalone company-name row. Allow title case
+                # and wrapped suffixes, but never boilerplate/legal prose.
+                for i,line in enumerate(header_lines[:55]):
+                    value=re.sub(r"(?i)^(?:I\s+)?(?:hereby\s+)?certif(?:y|ies)\s+that\s+","",line).strip()
+                    value=re.sub(r"(?i)\s+(?:is|has been|was)\s+(?:hereby\s+)?incorporated.*$","",value).strip()
+                    if COMPANY_WORDS.fullmatch(value) and _valid_name(value):
+                        add("name",value,line,"Company name layout")
+                    elif i+1<len(header_lines) and re.fullmatch(COMPANY_SUFFIX,header_lines[i+1],re.I) and _valid_name(value):
+                        candidate=value+" "+header_lines[i+1]
+                        if COMPANY_WORDS.fullmatch(candidate):
+                            add("name",candidate,line+" "+header_lines[i+1],"Wrapped company name")
     if kind in ("GST registration","GST return","Client information"):
         labelled("trade_name",r"Trade name(?:,?\s*if any)?|Trading name")
     if kind not in ("PAN card","GST return","Aadhaar card"):
@@ -341,6 +419,13 @@ def extract(text: str, kind: str = "Auto detect", filename: str = "") -> dict:
             add("entity_type","LLP",x["value"],"Company suffix")
         elif re.search(r"\b(?:PUBLIC LIMITED|LIMITED)$",x["value"],re.I):
             add("entity_type","Public Limited Company",x["value"],"Company suffix")
+    if kind=="Certificate of incorporation" and not out.get("entity_type") and len(out.get("cin",[]))==1:
+        cin=out["cin"][0]["value"]
+        # CIN positions 13–15 (0-based 12:15) follow year of incorporation.
+        code=cin[12:15] if len(cin)==21 else ""
+        mapped={"PTC":"Private Limited Company","PLC":"Public Limited Company"}.get(code)
+        if re.fullmatch(LLPIN,cin): mapped="LLP"
+        if mapped: add("entity_type",mapped,cin,"CIN company type")
     # PAN type is a format hint, not identity authentication.
     if kind=="PAN card" and len(out.get("pan",[]))==1 and not out.get("entity_type"):
         pan=out["pan"][0]["value"]
@@ -387,18 +472,120 @@ def extract(text: str, kind: str = "Auto detect", filename: str = "") -> dict:
     return {"kind":kind,"classification":classification,"fields":out,"warnings":warnings,"subject":subject}
 
 
+def _pdf_text_variants(data: bytes) -> list[tuple[str,str]]:
+    """Read the same first-page identity evidence in multiple visual orders.
+    Avoid a return's later transaction pages, and avoid relying on a PDF's
+    text-layer sequence (which often prints a footer before the main text).
+    """
+    result=[]
+    try:
+        from pypdf import PdfReader
+        pdf=PdfReader(io.BytesIO(data))
+        for mode,label in [("plain","PDF text"),("layout","PDF visual layout")]:
+            pages=[]
+            for page in pdf.pages[:3]:
+                value=page.extract_text(extraction_mode=mode) or ""
+                pages.append(value)
+                # GST returns identify a taxpayer on the first page only.
+                if RETURN.search(value[:10000]): break
+            result.append(("\n".join(pages)[:40000],label))
+    except Exception:
+        pass
+    try:
+        import pypdfium2 as pdfium
+        doc=pdfium.PdfDocument(data)
+        pages=[]
+        try:
+            for i in range(min(len(doc),3)):
+                page=doc[i]
+                try:
+                    textpage=page.get_textpage()
+                    try:
+                        # Native layout extraction is independent of pypdf.
+                        value=textpage.get_text_bounded()
+                        pages.append(value)
+                        if RETURN.search(value[:10000]): break
+                    finally: textpage.close()
+                finally: page.close()
+        finally: doc.close()
+        result.append(("\n".join(pages)[:40000],"PDFium visual text"))
+    except Exception:
+        pass
+    return result
+
+
+def _score(result):
+    f=result["fields"]
+    # Real identity evidence is substantially more important than field count.
+    unique=lambda k: len(f.get(k,[]))==1
+    return (12*unique("name")+14*unique("cin")+14*unique("pan")+14*unique("gstin")
+            +5*unique("entity_type")+2*unique("incorporated_on")+len(f)
+            -8*sum(len(f.get(k,[]))>1 for k in ("name","pan","cin","gstin")))
+
+
+def _incomplete(result):
+    f=result["fields"]
+    kind=result["kind"]
+    if kind=="Certificate of incorporation":
+        return not (f.get("name") and f.get("cin"))
+    if kind in ("GST return","GST registration"):
+        return not (f.get("name") and f.get("gstin"))
+    return not f
+
+
+def _same_identity(a,b):
+    af,bf=a["fields"],b["fields"]
+    matched=False
+    for key in ("pan","cin","gstin","name"):
+        if len(af.get(key,[]))!=1 or len(bf.get(key,[]))!=1:
+            continue
+        x,y=af[key][0]["value"],bf[key][0]["value"]
+        same=_names_equal(x,y) if key=="name" else x.upper()==y.upper()
+        if not same and key!="name": return False
+        matched |= same
+    return matched
+
+
 def analyze(name: str, data: bytes, kind: str = "Auto detect") -> dict:
-    text, method = read(name,data)
-    result = extract(text,kind,name)
-    # Text layers can be incomplete or scrambled, e.g. an image with a digital footer.
-    # Retry with a local OCR pass only when the first pass has insufficient evidence.
     ext=files.ext_of(name)
-    fields=result["fields"]
-    incomplete=not fields or (result["kind"]=="Certificate of incorporation" and not (fields.get("name") and fields.get("cin"))) or (result["kind"]=="GST return" and not fields.get("gstin"))
-    if ext in (".png",".jpg",".jpeg",".pdf") and result["kind"]!="Irrelevant document" and incomplete:
-        retry_text,retry_method=_ocr(name,data,retry=method.startswith("Local OCR"))
-        if retry_text.strip():
-            retry_result=extract(retry_text,kind,name)
-            if len(retry_result["fields"])>len(fields):
-                result,method=retry_result,retry_method+" · enhanced pass"
-    return {"filename":name,"method":method,**result}
+    variants=_pdf_text_variants(data) if ext==".pdf" else [read(name,data)]
+    results=[]
+    seen=set()
+    def evaluate(text,method):
+        if not text.strip() or text in seen: return
+        seen.add(text)
+        result=extract(text,kind,name)
+        results.append((result,method))
+    for text,method in variants: evaluate(text,method)
+    if not results:
+        results.append((extract("",kind,name),"No readable text"))
+    # A return or incorporation document that cannot produce core identity
+    # fields gets independent OCR even when the digital PDF footer was read.
+    best,method=max(results,key=lambda r:_score(r[0]))
+    if ext in (".png",".jpg",".jpeg",".pdf") and best["kind"]!="Irrelevant document" and _incomplete(best):
+        for retry in (False,True):
+            if ext!=".pdf" and not retry and method.startswith("Local OCR"): continue
+            text,ocr_method=_ocr(name,data,retry=retry,page_limit=1 if best["kind"] in ("Certificate of incorporation","GST return") else 3)
+            evaluate(text,ocr_method+(" · alternate layout" if retry else " · visual scan"))
+            best,method=max(results,key=lambda r:_score(r[0]))
+            if not _incomplete(best): break
+    # A reliable document header is matched across extraction passes; use
+    # supplementary fields only when the same legal identity is evidenced.
+    # Do not let a weaker text layer override an identifier or an OCR read.
+    merged={k:list(v) for k,v in best["fields"].items()}
+    used=[method]
+    for alternate,alternate_method in sorted(results,key=lambda r:_score(r[0]),reverse=True):
+        if alternate is best or alternate["kind"]!=best["kind"] or not _same_identity(best,alternate):
+            continue
+        added=False
+        for k,items in alternate["fields"].items():
+            if k in merged: continue
+            merged[k]=items
+            added=True
+        if added and alternate_method not in used: used.append(alternate_method)
+    best={**best,"fields":merged,"warnings":[w for w in best["warnings"] if not (merged and w.startswith("No usable fields"))]}
+    if not (merged.get("name") or merged.get("pan") or merged.get("cin") or merged.get("gstin")) and merged:
+        best["warnings"].append("Only supplementary details found; this file cannot establish a client identity.")
+    if best["kind"] in ("Certificate of incorporation","GST return","GST registration") and not merged.get("name"):
+        best["warnings"].append("Legal name was not confidently read. Use a better scan or review the name manually.")
+    return {"filename":name,"method":" + ".join(used),**best}

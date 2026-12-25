@@ -43,3 +43,18 @@ test("switching primary identity does not reuse mismatched company details",()=>
   assert.deepEqual(plan.decisions.map(x=>x.included),[false,false,false,true]);
   assert.equal(collectProposals(docs,plan.decisions).values.gstin,"33BBBBB0001B1Z5");
 });
+test("a weak certificate cannot displace a complete GST return",()=>{
+  const weak=doc("Certificate of incorporation",{address:"17 Example Road"});
+  const docs=[weak,gst,unrelated];
+  const plan=planReview(docs);
+  assert.equal(plan.anchor,1);
+  assert.deepEqual(plan.decisions.map(x=>x.included),[false,true,false]);
+  assert.equal(collectProposals(docs,plan.decisions).values.name,"Example Advisory Pvt Ltd");
+  assert.equal(planReview(docs,undefined,0).anchor,1);
+});
+test("an address-only upload is not a primary identity",()=>{
+  const weak=doc("Certificate of incorporation",{address:"17 Example Road"});
+  const plan=planReview([weak]);
+  assert.equal(plan.anchor,-1);
+  assert.equal(plan.decisions[0].included,false);
+});
