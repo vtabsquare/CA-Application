@@ -707,9 +707,7 @@ def onboarding_preview(file: UploadFile = File(), client_id: str = Form(""), kin
     if kind not in onboarding.KINDS:
         raise HTTPException(422, "Choose a supported document type.")
     name, data = files.read_upload(file, onboarding.EXTENSIONS)
-    text, method = onboarding.read(name, data)
-    result = onboarding.extract(text, kind)
-    return {"filename": name, "method": method, **result}
+    return onboarding.analyze(name, data, kind)
 
 
 @r.post("/onboarding/confirm", tags=["clients"])

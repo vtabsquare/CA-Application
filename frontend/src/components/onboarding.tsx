@@ -4,10 +4,9 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle2, FileCheck2, FileScan, FileT
 import { Badge, Button, Field, Input, Modal, Note, useToast } from "@/components/ui";
 import { ENTITY } from "@/components/shared";
 import { api, Row, useApi, useLookups, useRefresh } from "@/lib/api";
+import { Candidate, Result, ReviewDecision, collectProposals, distinctCandidates, planReview } from "@/lib/onboarding-review";
 
-const KINDS = ["Auto detect", "GST registration", "PAN card", "TAN allotment", "Certificate of incorporation", "Client information"];
-type Candidate = { value: string; evidence: string; method: string; source: string };
-type Result = { filename: string; method: string; kind: string; fields: Record<string, Omit<Candidate,"source">[]>; warnings: string[] };
+const KINDS = ["Auto detect", "GST registration", "GST return", "PAN card", "TAN allotment", "Certificate of incorporation", "Aadhaar card", "Client information"];
 type Attachment = { file: File; kind: string; result?: Result; error?: string };
 const FIELDS: Field[] = [
   { name:"name", label:"Legal name", required:true }, { name:"trade_name", label:"Trade name" },
@@ -21,6 +20,7 @@ const FIELDS: Field[] = [
 export function SmartOnboarding({ onClose, existing, onSaved }: { onClose:()=>void; existing?:Row; onSaved:(id:string)=>void }) {
   const [docs,setDocs] = useState<Attachment[]>([]), [step,setStep] = useState(0), [running,setRunning] = useState(false), [progress,setProgress] = useState(""),
     [values,setValues] = useState<Row>({}), [choices,setChoices] = useState<Record<string,Candidate[]>>({}), [confirm,setConfirm] = useState(false), [err,setErr] = useState("");
+  const [decisions,setDecisions]=useState<ReviewDecision[]>([]), [anchor,setAnchor]=useState(-1);
   const l=useLookups(), refresh=useRefresh(), toast=useToast(), health=useApi("/health");
   const add = (files:FileList|null) => {
     if(!files) return;
@@ -32,7 +32,7 @@ export function SmartOnboarding({ onClose, existing, onSaved }: { onClose:()=>vo
   };
   const analyze=async()=>{
     setRunning(true);setErr("");
-    const analyzed:Attachment[]=[];const all:Record<string,Candidate[]>={};
+    const analyzed:Attachment[]=[];
     try {
       for(const [i,d] of docs.entries()){
         setProgress(`Reading document ${i+1} of ${docs.length}: ${d.file.name}`);
@@ -40,13 +40,24 @@ export function SmartOnboarding({ onClose, existing, onSaved }: { onClose:()=>vo
         try{
           const result=await api<Result>("/onboarding/preview","POST",fd);
           analyzed.push({...d,result,error:undefined});
-          Object.entries(result.fields).forEach(([k,ls])=>{for(const x of ls){(all[k]??=[]).push({...x,source:result.filename});}});
-        }catch(e){analyzed.push({...d,error:e instanceof Error?e.message:"Could not read the file."});}
+
+        }catch(e){analyzed.push({...d,result:undefined,error:e instanceof Error?e.message:"Could not read the file."});}
       }
-      const mapped:Row={};
-      Object.entries(all).forEach(([k,ls])=>{const unique=[...new Set(ls.map(x=>x.value))]; if(unique.length===1)mapped[k]=unique[0];});
-      setDocs(analyzed);setChoices(all);setValues(mapped);setConfirm(false);setStep(1);
+      setDocs(analyzed);
+      const plan=planReview(analyzed.map(d=>d.result),existing);
+      setAnchor(plan.anchor);applyDecisions(analyzed,plan.decisions);setStep(1);
     }finally{setRunning(false);setProgress("");}
+  };
+  const applyDecisions=(items:Attachment[],next:ReviewDecision[])=>{
+    const mapped=collectProposals(items.map(d=>d.result),next);
+    setDecisions(next);setChoices(mapped.choices);setValues(mapped.values);setConfirm(false);
+  };
+  const choosePrimary=(i:number)=>{
+    const plan=planReview(docs.map(d=>d.result),existing,i);
+    setAnchor(plan.anchor);applyDecisions(docs,plan.decisions);
+  };
+  const toggleSource=(i:number)=>{
+    applyDecisions(docs,decisions.map((d,j)=>i===j?{...d,included:!d.included}:d));
   };
   const set=(k:string,v:unknown)=>{setValues(old=>({...old,[k]:v}));setConfirm(false);};
   const fillCount=Object.values(values).filter(Boolean).length;
@@ -57,7 +68,7 @@ export function SmartOnboarding({ onClose, existing, onSaved }: { onClose:()=>vo
       const fd=new FormData();fd.append("confirmed","true");if(existing)fd.append("client_id",existing.id);
       const cleaned=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,typeof v==="string"?v.trim():v]).filter(([,v])=>v!==""&&v!=null));
       fd.append("values",JSON.stringify(cleaned));
-      for(const d of docs.filter(d=>!d.error))fd.append("attachments",d.file);
+      for(const [i,d] of docs.entries())if(decisions[i]?.included && !d.error && d.result?.kind!=="Aadhaar card")fd.append("attachments",d.file);
       const r=await api("/onboarding/confirm","POST",fd);
       toast(existing?"Confirmed client profile updates saved.":"Client created. Complete the onboarding checklist next.");
       refresh();onSaved(r.id);onClose();
@@ -85,17 +96,23 @@ export function SmartOnboarding({ onClose, existing, onSaved }: { onClose:()=>vo
         <select aria-label={`Document type for ${d.file.name}`} className="input !w-auto max-w-[190px]" value={d.kind} disabled={running} onChange={e=>setDocs(old=>old.map((x,n)=>n===i?{...x,kind:e.target.value}:x))}>{KINDS.map(k=><option key={k}>{k}</option>)}</select>
         <button aria-label={`Remove ${d.file.name}`} disabled={running} onClick={()=>setDocs(old=>old.filter((_,n)=>n!==i))}><X size={18}/></button>
       </div>)}
-      {health.data?.demo && <button type="button" disabled={running||docs.length>=5||docs.some(d=>d.file.name==="sample-onboarding.txt")} className="ca-button ca-sample-button" onClick={()=>setDocs(old=>[...old,{file:new File(["GST Registration Certificate\nLegal Name: Example Advisory Private Limited\nTrade Name: Example Advisory\nConstitution of Business: Private Limited Company\nGSTIN: 33AAACX1234A1Z5\nRegistered address: 17 Example Road, Coimbatore\nEmail: example@example.test"],"sample-onboarding.txt",{type:"text/plain"}),kind:"GST registration"}])}><FileScan size={15}/> Try a fictional sample document</button>}
-      <div className="ca-kyc-hints">{["GST registration certificate","PAN card","TAN allotment","Incorporation certificate","Client information sheet"].map(x=><span key={x}><CheckCircle2 size={14}/>{x}</span>)}</div>
+      {health.data?.demo && <button type="button" disabled={running||docs.length>1||docs.some(d=>d.file.name.startsWith("sample-"))} className="ca-button ca-sample-button" onClick={()=>setDocs(old=>[...old,...[
+        ["sample-incorporation.txt","CERTIFICATE OF INCORPORATION\nI hereby certify that EXAMPLE ADVISORY PRIVATE LIMITED is incorporated on this Twenty-first day of February Two thousand nineteen under the Companies Act, 2013.\nThe Corporate Identity Number of the company is U72900TN2019PTC123456\nThe Permanent Account Number (PAN) of the company is AAACX1234A"],
+        ["sample-gstr1.txt","Form GSTR-1\n1. GSTIN 33AAACX1234A1Z5\n2. (a) Legal name of the registered person EXAMPLE ADVISORY PRIVATE LIMITED\n2. (b) Trade name, if any EXAMPLE ADVISORY\n4. B2B invoices\nGSTIN of recipient: 33BBBBB0001B1Z5"],
+        ["sample-personal-id.txt","Government of India\nEXAMPLE PERSON\nDOB: 01/01/1980\nAadhaar"],
+        ["sample-unrelated-invoice.txt","Tax invoice\nSupplier GSTIN: 33BBBBB0001B1Z5\nInvoice No: 001"]
+      ].map(([name,content])=>({file:new File([content],name,{type:"text/plain"}),kind:"Auto detect"}))])}><FileScan size={15}/> Try fictional mixed documents</button>}
+      <div className="ca-kyc-hints">{["GST registration certificate","GST return (GSTR-1 / 3B)","PAN card","TAN allotment","Incorporation certificate","Aadhaar (personal KYC)","Client information sheet"].map(x=><span key={x}><CheckCircle2 size={14}/>{x}</span>)}</div>
       {err&&<Note tone="warn">{err}</Note>}
       {running&&<div className="ca-processing" role="status"><RefreshCw size={18} className="animate-spin"/> {progress}</div>}
       <div className="flex justify-end gap-2"><Button disabled={running} onClick={onClose}>Cancel</Button><Button kind="primary" busy={running} disabled={!docs.length} onClick={analyze}><Sparkles size={16}/> Analyze and map<ArrowRight size={15}/></Button></div>
     </div>:<form onSubmit={save} className="space-y-4">
-      <div className="ca-review-summary"><div><strong>{fillCount}</strong><span>Proposed / entered fields</span></div><div><strong>{docs.filter(d=>d.result).length}/{docs.length}</strong><span>Documents analyzed</span></div><div><strong>{Object.values(choices).filter(ls=>new Set(ls.map(x=>x.value)).size>1).length}</strong><span>Fields with alternatives</span></div></div>
-      <div className="ca-review-docs">{docs.map((d,i)=><div key={i}><FileText size={18}/><div className="grow min-w-0"><button type="button" onClick={()=>preview(d.file)} className="font-semibold text-left break-all hover:underline">{d.file.name}</button><small>{d.error||`${d.result?.kind} · ${d.result?.method}`}</small>{d.result?.warnings.filter(w=>!w.startsWith("Review every")).map(w=><small key={w} className="text-amber-800">{w}</small>)}</div><Badge tone={d.error?"bad":"good"}>{d.error?"Not attached":"Read"}</Badge></div>)}</div>
+      <div className="ca-review-summary"><div><strong>{fillCount}</strong><span>Proposed / entered fields</span></div><div><strong>{docs.filter(d=>d.result).length}/{docs.length}</strong><span>Documents processed</span></div><div><strong>{Object.entries(choices).filter(([k,ls])=>distinctCandidates(k,ls).length>1).length}</strong><span>Fields with alternatives</span></div></div>
+      <div className="ca-review-docs">{docs.map((d,i)=>{const decision=decisions[i],count=Object.keys(d.result?.fields||{}).length;return <div key={i}><FileText size={18}/><div className="grow min-w-0"><button type="button" onClick={()=>preview(d.file)} className="font-semibold text-left break-all hover:underline">{d.file.name}</button><small>{d.error||`${d.result?.kind} · ${d.result?.method} · ${count} fields${d.result?.classification?` · ${d.result.classification}`:""}`}</small><small className={decision?.included?"text-teal":"text-amber-800"}>{decision?.reason}</small>{d.result?.warnings.map(w=><small key={w} className="text-amber-800">{w}</small>)}{count>0&&<details className="ca-source"><summary>Extracted fields from this file ({count})</summary>{Object.entries(d.result!.fields).map(([k,ls])=><div key={k}><b>{FIELDS.find(f=>f.name===k)?.label||k}:</b> {ls.map(x=>x.value).join(" / ")}</div>)}</details>}<div className="flex flex-wrap gap-3 mt-2">{decision?.override&&<label className="text-xs flex items-center gap-1"><input type="checkbox" checked={decision.included} onChange={()=>toggleSource(i)}/> Use this document for mapping</label>}{!existing&&i!==anchor&&count>0&&!decision?.included&&<button type="button" className="text-xs font-semibold text-teal hover:underline" onClick={()=>choosePrimary(i)}>Use as primary identity</button>}</div></div><Badge tone={d.error?"bad":decision?.included?"good":"warn"}>{d.error?"Failed":decision?.included?"Used for mapping":"Excluded"}</Badge></div>})}</div>
+      <Note tone="info">Only documents linked to the primary identity are mapped automatically. To use a different client, choose a primary identity source; changing sources resets proposals and manual edits. Aadhaar images are used for review only, not saved as attachments. Excluded files are not saved.</Note>
       <Note tone="warn">Check every proposed value against its source. Select competing values or type a correction. Blank fields will not overwrite an existing client; legal name and entity type are required for a new client. OCR cannot verify authenticity.</Note>
       <div className="grid gap-3 md:grid-cols-2">
-      {fields.map(f=>{const ls=choices[f.name]||[],distinct=[...new Set(ls.map(c=>c.value))],current=existing?.[f.name];return <div key={f.name} className={`ca-map-field ${f.full?"md:col-span-full":""}`}>
+      {fields.map(f=>{const ls=choices[f.name]||[],distinct=distinctCandidates(f.name,ls),current=existing?.[f.name];return <div key={f.name} className={`ca-map-field ${f.full?"md:col-span-full":""}`}>
         <div className="flex items-center justify-between mb-1 gap-1"><span className="text-xs font-medium text-mute">{ls.length?`${ls.length} source match${ls.length===1?"":"es"}`:"Manual entry"}</span>{distinct.length>1?<Badge tone="warn">Choose value</Badge>:ls.length?<Badge tone="info">Detected</Badge>:null}</div>
         {current&&<p className="text-xs text-mute mb-1">Saved value: {String(current)}</p>}
         <Input f={f} value={values[f.name]} set={v=>set(f.name,v)}/>
@@ -105,7 +122,7 @@ export function SmartOnboarding({ onClose, existing, onSaved }: { onClose:()=>vo
       {!existing&&["partner_id","manager_id"].map((k,i)=><div className="ca-map-field" key={k}><Input f={{name:k,label:i?"Relationship manager":"Partner",type:"select",options:l.users}} value={values[k]} set={v=>set(k,v)}/></div>)}
       </div>
       {err&&<Note tone="bad">{err}</Note>}
-      <label className="ca-confirm-check"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/><span><strong>I have checked the values against the source documents.</strong><small>Save only the reviewed values and attach successfully analyzed files to the private client record. The existing approval checklist remains required.</small></span></label>
+      <label className="ca-confirm-check"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/><span><strong>I have checked the values against the source documents.</strong><small>Save only the reviewed values and attach only included non-Aadhaar files to the private client record. The existing approval checklist remains required.</small></span></label>
       <div className="flex flex-wrap justify-between gap-2"><Button disabled={running} onClick={()=>{setStep(0);setConfirm(false);setErr("");}}><ArrowLeft size={15}/> Back to uploads</Button><Button type="submit" kind="primary" busy={running} disabled={!confirm||!fillCount}><Check size={17}/> {existing?"Confirm and update profile":"Confirm and create client"}</Button></div>
     </form>}
   </Modal>;
