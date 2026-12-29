@@ -1,35 +1,37 @@
 "use client";
+import { ClientDefaults } from "@/components/client-defaults";
 import { useState } from "react";
 import { AiRun } from "@/components/ai";
 import { Bars } from "@/components/charts";
 import { InvoiceView } from "@/components/invoice";
 import { Badge, Button, Form, FormModal, Input, Load, Modal, Page, Table, Tabs, useAct, useDialog } from "@/components/ui";
-import { api, day, inr, inr2, Row, short, today, useApi, useCan, useLookups, useMe } from "@/lib/api";
+import { api, day, inr, inr2, Row, short, today, useApi, useCan, useLookups, useMe, useParam } from "@/lib/api";
 
 const blank = () => ({ description: "", quantity: "1", rate: "" });
 export default function Billing() {
-  const q = useApi("/billing/invoices"), s = useApi("/billing/summary"), l = useLookups(), can = useCan(), dlg = useDialog(), [sel, setSel] = useState(""), [tab, setTab] = useState("Invoices"), d = s.data;
+  const client = useParam("client");
+  const q = useApi(`/billing/invoices${client ? `?client_id=${client}` : ""}`), s = useApi("/billing/summary"), l = useLookups(), can = useCan(), dlg = useDialog(), [sel, setSel] = useState(""), [tab, setTab] = useState("Invoices"), d = s.data;
   const r = q.data?.items.find((x: Row) => x.id === sel);
   return (
-    <Page title="Billing" note="Issue invoices and record payments received. The app does not collect money." actions={can("billing.write") && <Button kind="primary" onClick={() => dlg.open((c) => <New onClose={c} />)}>New invoice</Button>}>
+    <Page title="Billing" note={client ? `Invoices for ${l.client(client)||"selected client"}. You can create a draft using an agreed engagement.` : "Issue invoices and record payments received. The app does not collect money."} actions={can("billing.write") && <Button kind="primary" onClick={() => dlg.open((c) => <New onClose={c} client={client} />)}>New invoice</Button>}>
       {dlg.node}{r && <Detail r={r} onClose={() => setSel("")} />}
       <Tabs tabs={["Invoices", ...(can("ai.execute") ? ["AI"] : [])]} value={tab} onChange={setTab} />
       {tab === "AI" ? <AiRun agent="billing" /> : <div className="space-y-4">
-        <Load q={s}>{d && <><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[["Invoiced to date", d.invoiced], ["Collected to date", d.collected], ["Outstanding", d.outstanding], ["Of this, overdue", d.overdue]].map(([k, v]) => <div key={k} className="rounded-lg border border-line bg-white p-3.5"><div className="text-mute">{k}</div><div className="text-[22px] font-semibold">{inr(v)}</div></div>)}</div>
-          <div className="grid gap-4 xl:grid-cols-2"><Bars title="Outstanding by age" x="name" data={d.ageing} series={[{ key: "value", label: "Outstanding" }]} format={short} horizontal /><Bars title="Invoiced by service" x="name" data={d.by_service} series={[{ key: "value", label: "Invoiced" }]} format={short} horizontal /></div></>}</Load>
+        {!client && <Load q={s}>{d && <><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[["Invoiced to date", d.invoiced], ["Collected to date", d.collected], ["Outstanding", d.outstanding], ["Of this, overdue", d.overdue]].map(([k, v]) => <div key={k} className="rounded-lg border border-line bg-white p-3.5"><div className="text-mute">{k}</div><div className="text-[22px] font-semibold">{inr(v)}</div></div>)}</div>
+          <div className="grid gap-4 xl:grid-cols-2"><Bars title="Outstanding by age" x="name" data={d.ageing} series={[{ key: "value", label: "Outstanding" }]} format={short} horizontal /><Bars title="Invoiced by service" x="name" data={d.by_service} series={[{ key: "value", label: "Invoiced" }]} format={short} horizontal /></div></>}</Load>}
         <Load q={q}><Table title="Invoices" rows={q.data?.items || []} onRow={(x) => setSel(x.id)} empty="No invoices yet." filters={[{ key: "status", label: "Any status" }]} cols={[{ key: "number", label: "Number", render: (x) => x.number || "Draft" }, { key: "client_id", label: "Client", value: (x) => l.client(x.client_id), render: (x) => l.client(x.client_id) }, { key: "service", label: "Service" }, { key: "issue_date", label: "Issued", render: (x) => day(x.issue_date) }, { key: "due_on", label: "Due", render: (x) => day(x.due_on) }, { key: "total", label: "Total", right: true, render: (x) => inr2(x.total) }, { key: "balance", label: "Balance", right: true, render: (x) => inr2(x.balance) }, { key: "status", label: "Status", render: (x) => <span className="inline-flex gap-1"><Badge>{x.status}</Badge>{x.overdue && <Badge>Overdue</Badge>}</span> }]} /></Load>
       </div>}
     </Page>
   );
 }
-function New({ onClose }: { onClose: () => void }) {
+function New({ onClose, client }: { onClose: () => void; client?: string }) {
   const l = useLookups(), [items, setItems] = useState<Record<string, string>[]>([blank()]), { act } = useAct();
   const set = (i: number, k: string, v: unknown) => setItems(items.map((x, n) => (n === i ? { ...x, [k]: String(v) } : x)));
   const total = items.reduce((t, i) => t + (Number(i.quantity) || 0) * (Number(i.rate) || 0), 0);
   return (
     <Modal wide title="New invoice" onClose={onClose}>
-      <Form wide submit="Save draft" onCancel={onClose} initial={{}} fields={[{ name: "client_id", label: "Client", type: "select", options: l.clients, required: true }, { name: "service", label: "Service", required: true }, { name: "due_on", label: "Due date", type: "date", required: true }]} onSubmit={async (v) => { await api("/billing/invoices", "POST", { ...v, items }); act(async () => {}, "Draft invoice saved."); onClose(); }}>
-        {() => <fieldset className="mt-5"><legend className="mb-2 font-semibold">Lines</legend>{items.map((x, i) => <div key={i} className="mb-3 grid items-end gap-2 sm:grid-cols-[1fr_90px_130px_auto]"><Input f={{ name: "d", label: "Description", required: true }} value={x.description} set={(v) => set(i, "description", v)} /><Input f={{ name: "q", label: "Quantity", type: "number", required: true }} value={x.quantity} set={(v) => set(i, "quantity", v)} /><Input f={{ name: "r", label: "Rate (₹)", type: "number", required: true }} value={x.rate} set={(v) => set(i, "rate", v)} /><Button disabled={items.length === 1} onClick={() => setItems(items.filter((_, n) => n !== i))}>Remove</Button></div>)}<div className="flex items-center justify-between"><Button small onClick={() => setItems([...items, blank()])}>Add line</Button><span>Subtotal <strong>{inr2(total)}</strong>, before tax</span></div></fieldset>}
+      <Form wide submit="Save draft" onCancel={onClose} initial={{client_id:client}} fields={[{ name: "client_id", label: "Client", type: "select", options: l.clients, required: true }, { name: "service", label: "Service", required: true }, { name: "due_on", label: "Due date", type: "date", required: true }]} onSubmit={async (v) => { await api("/billing/invoices", "POST", { ...v, items }); act(async () => {}, "Draft invoice saved."); onClose(); }}>
+        {(v,setForm) => <><ClientDefaults values={v} set={setForm} mode="invoice" applyInvoice={e=>setItems([{description:e.title,quantity:"1",rate:String(e.fee||"")}])}/><fieldset className="mt-5"><legend className="mb-2 font-semibold">Lines</legend>{items.map((x, i) => <div key={i} className="mb-3 grid items-end gap-2 sm:grid-cols-[1fr_90px_130px_auto]"><Input f={{ name: "d", label: "Description", required: true }} value={x.description} set={(v) => set(i, "description", v)} /><Input f={{ name: "q", label: "Quantity", type: "number", required: true }} value={x.quantity} set={(v) => set(i, "quantity", v)} /><Input f={{ name: "r", label: "Rate (₹)", type: "number", required: true }} value={x.rate} set={(v) => set(i, "rate", v)} /><Button disabled={items.length === 1} onClick={() => setItems(items.filter((_, n) => n !== i))}>Remove</Button></div>)}<div className="flex items-center justify-between"><Button small onClick={() => setItems([...items, blank()])}>Add line</Button><span>Subtotal <strong>{inr2(total)}</strong>, before tax</span></div></fieldset></>}
       </Form>
     </Modal>
   );

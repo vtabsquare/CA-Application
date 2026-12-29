@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Bot, ArrowUpRight } from "lucide-react";
 import { AiRun, Run } from "@/components/ai";
 import { Badge, Button, Input, Load, Note, Page, Table, Tabs } from "@/components/ui";
 import { Row, useApi, useCan, useLookups, when } from "@/lib/api";
@@ -34,8 +35,9 @@ export default function Ai() {
           : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{d.agents.map((a: Row) => {
             const m = META[a.key] || { area: "Agent", flags: "" };
             return (
-              <button key={a.key} disabled={!a.allowed} onClick={() => setAgent(a)} className="flex flex-col justify-between rounded-lg border border-line bg-white p-4 text-left transition enabled:hover:border-teal enabled:hover:shadow-sm disabled:opacity-55">
+              <button key={a.key} disabled={!a.allowed} onClick={() => setAgent(a)} className="ca-agent flex flex-col justify-between rounded-lg border border-line bg-white p-4 text-left transition enabled:hover:border-teal enabled:hover:shadow-sm disabled:opacity-55">
                 <div>
+                  <span className="ca-agent-top"><span className="ca-kpi-icon"><Bot size={20} aria-hidden="true" /></span><ArrowUpRight size={16} className="ca-kpi-arrow" aria-hidden="true" /></span>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <span className="font-semibold text-navy">{a.name}</span>
                     <Badge tone={a.allowed ? "info" : "none"}>{a.allowed ? m.area : "Restricted"}</Badge>

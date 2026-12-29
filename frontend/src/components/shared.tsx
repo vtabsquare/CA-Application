@@ -1,4 +1,5 @@
 "use client";
+import { ClientDefaults } from "./client-defaults";
 import { Download, Upload } from "lucide-react";
 import { useState } from "react";
 import { api, day, download, inr, Row, size, useApi, useCan, useLookups, when } from "@/lib/api";
@@ -42,7 +43,7 @@ export function Tasks({ client, mine, openId }: { client?: string; mine?: boolea
   const [sel, setSel] = useState(openId || ""), [board, setBoard] = useState(false);
   const rows: Row[] = q.data?.items || [];
   const LANES: [string, string[]][] = [["To do", ["Open", "Assigned", "Rework Required"]], ["In progress", ["In Progress"]], ["Waiting", ["Pending Information", "On Hold"]], ["In review", ["Pending Review"]], ["Done", ["Completed"]]];
-  const buttons = <><Button small onClick={() => setBoard(!board)}>{board ? "List view" : "Board view"}</Button>{can("tasks.write") && <Button small kind="primary" onClick={() => dlg.open((c) => <FormModal wide title="New task" onClose={c} initial={{ priority: "Medium", client_id: client }} fields={taskFields(l, client)} onSubmit={(v) => api("/tasks", "POST", v)} done="Task created." />)}>New task</Button>}</>;
+  const buttons = <><Button small onClick={() => setBoard(!board)}>{board ? "List view" : "Board view"}</Button>{can("tasks.write") && <Button small kind="primary" onClick={() => dlg.open((c) => <FormModal wide title="New task" onClose={c} initial={{ priority: "Medium", client_id: client }} fields={taskFields(l, client)} onSubmit={(v) => api("/tasks", "POST", v)} done="Task created.">{(v,set)=><ClientDefaults client={client} values={v} set={set} mode="task"/>}</FormModal>)}>New task</Button>}</>;
   return (
     <Load q={q}>
       {dlg.node}{sel && <TaskModal key={sel} id={sel} onClose={() => setSel("")} />}
@@ -162,7 +163,7 @@ export function Engagements({ client, years }: { client?: string; years: string[
   const move = (e: Row, s: string) => ["Cancelled", "Suspended"].includes(s) ? dlg.open((c) => <FormModal title={`Mark ${e.ref} as ${s.toLowerCase()}`} onClose={c} fields={[{ name: "reason", label: "Reason", required: true }]} onSubmit={(v) => api(`/engagements/${e.id}/status`, "POST", { ...v, status: s })} done="Saved." />) : act(() => api(`/engagements/${e.id}/status`, "POST", { status: s }), `${e.ref} is now ${s.toLowerCase()}.`);
   return (
     <Load q={q}>{dlg.node}
-      <Table title="Engagements" rows={q.data?.items || []} empty="No engagements yet." filters={[{ key: "status", label: "Any status" }, { key: "category", label: "Any service" }]} right={w && <Button small kind="primary" onClick={() => dlg.open((c) => <FormModal wide title="New engagement" onClose={c} initial={{ financial_year: years[1] }} fields={engFields(l, years, client)} onSubmit={(v) => api("/engagements", "POST", body(v))} done="Engagement created." />)}>New engagement</Button>}
+      <Table title="Engagements" rows={q.data?.items || []} empty="No engagements yet." filters={[{ key: "status", label: "Any status" }, { key: "category", label: "Any service" }]} right={w && <Button small kind="primary" onClick={() => dlg.open((c) => <FormModal wide title="New engagement" onClose={c} initial={{ financial_year: years[1] }} fields={engFields(l, years, client)} onSubmit={(v) => api("/engagements", "POST", body(v))} done="Engagement created.">{(v,set)=><ClientDefaults client={client} values={v} set={set} mode="engagement"/>}</FormModal>)}>New engagement</Button>}
         cols={[{ key: "ref", label: "Reference" }, { key: "title", label: "Title", wide: true }, ...(client ? [] : [{ key: "client_id", label: "Client", value: (r: Row) => l.client(r.client_id), render: (r: Row) => l.client(r.client_id) }]), { key: "financial_year", label: "Year" }, { key: "manager_id", label: "Manager", value: (r) => l.user(r.manager_id), render: (r) => l.user(r.manager_id) }, { key: "fee", label: "Fee", right: true, render: (r) => inr(r.fee) }, { key: "target_on", label: "Target", render: (r) => day(r.target_on) }, { key: "status", label: "Status", render: (r) => <Badge>{r.status}</Badge> },
           ...(w ? [{ key: "x", label: "", render: (r: Row) => <span className="flex gap-1.5">{r.next.length > 0 && <select aria-label={`Change status of ${r.ref}`} className="input !w-auto !py-1" value="" onChange={(e) => move(r, e.target.value)}><option value="">Move to</option>{r.next.map((s: string) => <option key={s}>{s}</option>)}</select>}{!["Completed", "Archived", "Cancelled"].includes(r.status) && <Button small onClick={() => dlg.open((c) => <FormModal wide title={`Edit ${r.ref}`} onClose={c} initial={r} fields={engFields(l, years, r.client_id)} onSubmit={(v) => api(`/engagements/${r.id}`, "PUT", { ...v, client_id: r.client_id })} done="Saved." />)}>Edit</Button>}</span> }] : [])]} />
     </Load>

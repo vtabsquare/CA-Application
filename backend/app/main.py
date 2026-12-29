@@ -78,6 +78,6 @@ def web(path: str):
         if not p.is_file():
             return JSONResponse({"detail": "The web interface is not built. Run: py run.py --rebuild-ui"}, 503)
         return FileResponse(p, 404)
-    return FileResponse(p, headers={"Cache-Control": "public, max-age=31536000, immutable" if "/_next/static/" in f"/{path}" else "no-cache"})
+    return FileResponse(p, headers={"Cache-Control": "public, max-age=31536000, immutable" if "/_next/static/" in f"/{path}" else "no-store, max-age=0, must-revalidate"})
 
 

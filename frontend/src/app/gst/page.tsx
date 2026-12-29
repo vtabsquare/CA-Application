@@ -3,7 +3,7 @@ import { useState } from "react";
 import { AiRun } from "@/components/ai";
 import { ImportModal, importCols, Obligations } from "@/components/shared";
 import { Badge, Button, Card, Facts, Field, FormModal, Input, Load, Page, Table, Tabs, useAct, useDialog } from "@/components/ui";
-import { api, day, inr2, Row, today, useApi, useCan, useLookups } from "@/lib/api";
+import { api, day, inr2, Row, today, useApi, useCan, useLookups, useParam } from "@/lib/api";
 
 const DEC = ["Follow up supplier", "Accept books", "Accept GSTR-2B", "Defer credit", "No action"];
 export default function Gst() {
@@ -11,7 +11,7 @@ export default function Gst() {
   return <Page title="GST" note="Match the purchase register with GSTR-2B, decide each difference, and track returns."><Tabs tabs={["Reconciliation", "Returns", ...(can("ai.execute") ? ["AI"] : [])]} value={tab} onChange={setTab} />{tab === "Reconciliation" ? <Recons /> : tab === "Returns" ? <Obligations category="GST" title="GST returns" /> : <AiRun agent="gst" />}</Page>;
 }
 function Recons() {
-  const l = useLookups(), can = useCan(), w = can("gst.write"), dlg = useDialog(), [client, setClient] = useState(""), [period, setPeriod] = useState(today().slice(0, 7)), [sel, setSel] = useState("");
+  const l = useLookups(), can = useCan(), w = can("gst.write"), dlg = useDialog(), [client, setClient] = useState(useParam("client")), [period, setPeriod] = useState(today().slice(0, 7)), [sel, setSel] = useState("");
   const q = useApi(`/gst/reconciliations${client ? `?client_id=${client}` : ""}`), im = useApi(client ? `/imports?client_id=${client}&kind=purchase,gstr2b` : null), c = useApi(client ? `/clients/${client}` : null);
   if (sel) return <Recon id={sel} back={() => setSel("")} />;
   const gst = (c.data?.registrations || []).filter((r: Row) => r.kind === "GSTIN").map((r: Row) => r.value), have = (k: string) => im.data?.items.find((i: Row) => i.kind === k && i.period === period && i.active);
@@ -19,7 +19,7 @@ function Recons() {
     <div className="space-y-4">{dlg.node}
       {w && <Card title="New reconciliation">
         <div className="grid gap-4 sm:grid-cols-2 lg:max-w-2xl"><Input f={{ name: "c", label: "Client", type: "select", options: l.clients }} value={client} set={(v) => setClient(String(v))} /><Input f={{ name: "p", label: "Return period", type: "month" }} value={period} set={(v) => setPeriod(String(v))} /></div>
-        {client && period && <div className="mt-4 space-y-3">
+        {client && period && <div className="mt-4 space-y-3">{c.data && <div className="ca-client-context"><span><strong>{c.data.name}</strong><span> {c.data.code} · {gst.length} saved GST registration{gst.length===1?"":"s"}</span></span></div>}
           {[["purchase", "Purchase register"], ["gstr2b", "GSTR-2B"]].map(([k, label]) => <div key={k} className="flex flex-wrap items-center gap-3"><span className="w-40 font-medium">{label}</span><span className="text-mute">{have(k) ? `${have(k).filename}, ${have(k).rows_ok} invoices` : "Not imported for this period"}</span><Button small onClick={() => dlg.open((x) => <ImportModal kind={k} client={client} period={period} onClose={x} />)}>{have(k) ? "Replace" : "Import"}</Button></div>)}
           <Button kind="primary" disabled={!have("purchase") || !have("gstr2b") || !gst.length} onClick={() => dlg.open((x) => <FormModal title="Reconcile" onClose={x} submit="Reconcile" initial={{ gstin: gst[0], tolerance: "1" }} fields={[{ name: "gstin", label: "GSTIN", type: "select", options: gst, required: true }, { name: "tolerance", label: "Allowed difference (₹)", type: "number", required: true }] as Field[]} onSubmit={async (v) => { const r = await api("/gst/reconciliations", "POST", { ...v, client_id: client, period }); setSel(r.id); }} done="Reconciliation finished." />)}>Reconcile</Button>
           {c.data && !gst.length && <p className="text-amber-900">Add a GSTIN on the client record first.</p>}

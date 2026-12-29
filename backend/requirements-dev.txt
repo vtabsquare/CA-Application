@@ -1,3 +1,5 @@
 -r requirements.txt
 pytest>=8
 pytest-xdist>=3.6
+# Synthetic PDF regression fixtures only; not required in production.
+reportlab>=4.4,<5

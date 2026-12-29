@@ -1,1 +1,0 @@
-(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,45351,a=>{"use strict";var b=a.i(43476),c=a.i(99740),d=a.i(38286),e=a.i(9165);a.s(["default",0,function(){return(0,b.jsx)(d.w,{title:"Engagements",note:"Work agreed with each client, from draft to archive.",children:(0,b.jsx)(c.U,{years:(0,e.v)()})})}])}]);
