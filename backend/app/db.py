@@ -59,7 +59,10 @@ class Owned(Row):
 is_sqlite = settings.database_url.startswith("sqlite")
 engine = create_engine(
     settings.database_url,
-    pool_pre_ping=True,
+    pool_pre_ping=is_sqlite,
+    pool_size=10 if not is_sqlite else 5,
+    max_overflow=20 if not is_sqlite else 10,
+    pool_recycle=300,
     connect_args={"check_same_thread": False, "timeout": 30} if is_sqlite else {},
 )
 if is_sqlite:

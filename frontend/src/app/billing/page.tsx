@@ -47,6 +47,7 @@ function Detail({ r, onClose }: { r: Row; onClose: () => void }) {
         <Button onClick={() => window.print()}>Print</Button>
         {can("billing.issue") && r.status === "Draft" && <Button kind="primary" busy={busy} onClick={() => act(() => api(url + "/action", "POST", { action: "issue" }), (x) => `Issued as ${x.number}. The client can see it in the portal.`)}>Issue invoice</Button>}
         {can("billing.write") && ["Issued", "Part paid"].includes(r.status) && <Button kind="primary" onClick={() => dlg.open((c) => <FormModal title="Record payment received" onClose={c} initial={{ amount: r.balance, received_on: today(), mode: "Bank transfer" }} fields={[{ name: "amount", label: "Amount (₹)", type: "number", required: true }, { name: "received_on", label: "Received on", type: "date", required: true }, { name: "mode", label: "Paid by", type: "select", required: true, options: ["Bank transfer", "UPI", "Cheque", "Cash", "Card", "Other"] }, { name: "reference", label: "Reference" }]} onSubmit={(v) => api(url + "/payments", "POST", v)} done="Payment recorded." />)}>Record payment</Button>}
+        {can("billing.write") && ["Issued", "Part paid"].includes(r.status) && <Button busy={busy} onClick={() => act(() => api(`/demo-integrations/invoices/${r.id}/mock-pay`, "POST", { method: "UPI" }), (x) => `[DEMO MOCK] Paid ₹${x.amount_paid} (${x.reference})`)}>Pay Online [DEMO MOCK]</Button>}
       </div>
     </Modal>
   );

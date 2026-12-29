@@ -47,8 +47,11 @@ def run(key: str, d: RunIn, ctx: Ctx = Depends(need("ai.execute"))):
         d.client_id = fetch(ctx, m.Audit, d.audit_id).client_id
     t0 = time.perf_counter()
     facts, actions = a["run"](ctx, d.model_dump())
-    x = m.AIExecution(agent=key, prompt_version=PROMPT_VERSION, client_id=d.client_id, audit_id=d.audit_id, question=d.question, facts=facts, actions=actions, provider="rules", model="", output=rule_text(a, facts))
-    if providers.status()["ready"] and ctx.tenant.ai_external and facts:
+    x = m.AIExecution(agent=key, prompt_version=PROMPT_VERSION, client_id=d.client_id, audit_id=d.audit_id, question=d.question, facts=facts, actions=actions, provider="rules", model="", output=rule_text(a, facts, actions, d.question))
+    needs_llm = bool(d.question.strip()) or (not facts) or any(
+        w in f["text"].lower() for f in facts for w in ("nothing on this", "could not be read", "cannot be calculated", "text of the notice")
+    )
+    if providers.status()["ready"] and ctx.tenant.ai_external and needs_llm and facts:
         ctx.db.commit()  # do not hold a database transaction open while waiting for the model
         try:
             rep = providers.complete(SYSTEM.format(name=a["name"], purpose=a["purpose"]), build_prompt(facts, d.question))

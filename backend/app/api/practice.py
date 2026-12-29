@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
@@ -61,8 +61,10 @@ def add_client(ctx: Ctx, data: dict) -> m.Client:
     check_refs(ctx, data)
     c = m.Client(code=next_code(ctx, m.Client, m.Client.code, "CL-"), **data)
     c.pan, c.tan = (c.pan or "").upper(), (c.tan or "").upper()
-    if c.pan and ctx.db.scalar(select(m.Client.id).where(m.Client.pan == c.pan, m.Client.tenant_id == ctx.tenant.id, m.Client.status != "Archived")):
-        raise HTTPException(409, "A client with this PAN already exists.")
+    if c.pan:
+        existing_pans = ctx.db.scalars(select(m.Client.pan).where(m.Client.tenant_id == ctx.tenant.id, m.Client.status != "Archived"))
+        if any((p or "").upper() == c.pan for p in existing_pans):
+            raise HTTPException(409, "A client with this PAN already exists.")
     ctx.db.add(c)
     ctx.db.flush()
     if not ctx.can("clients.read_all") and ctx.user.id not in (c.partner_id, c.manager_id):
@@ -108,6 +110,26 @@ def client_ids(cid: str, ctx: Ctx = Depends(need("clients.sensitive"))):
     log(ctx, "client.identifiers_viewed", c)
     ctx.db.commit()
     return {"pan": c.pan, "tan": c.tan}
+
+
+@r.get("/clients/{cid}/export", tags=["clients"])
+def client_export(cid: str, ctx: Ctx = Depends(need("clients.sensitive", "reports.export"))):
+    """DPDP Act free data-export endpoint: returns all client records as a JSON bundle."""
+    c = fetch(ctx, m.Client, cid, "Client")
+    db = ctx.db
+    bundle = {
+        "client": out(c),
+        "contacts": [out(x) for x in db.scalars(select(m.ClientContact).where(m.ClientContact.client_id == c.id))],
+        "registrations": [out(x) for x in db.scalars(select(m.ClientRegistration).where(m.ClientRegistration.client_id == c.id))],
+        "engagements": [out(x) for x in db.scalars(scoped(ctx, m.Engagement).where(m.Engagement.client_id == c.id))],
+        "obligations": [out(x) for x in db.scalars(scoped(ctx, m.Obligation).where(m.Obligation.client_id == c.id))],
+        "tasks": [out(x) for x in db.scalars(scoped(ctx, m.Task).where(m.Task.client_id == c.id))],
+        "documents": [out(x) for x in db.scalars(scoped(ctx, m.Document).where(m.Document.client_id == c.id))],
+        "invoices": [out(x) for x in db.scalars(scoped(ctx, m.Invoice).where(m.Invoice.client_id == c.id))],
+    }
+    log(ctx, "client.exported", c, f"DPDP data export for {c.name}")
+    db.commit()
+    return bundle
 
 
 class ClientPatch(BaseModel):
@@ -612,7 +634,9 @@ def file_get(token: str, ctx: Ctx = Depends(get_ctx)):
     x = fetch(ctx, m.Document, p.split("|")[0], "Document")
     log(ctx, "document.downloaded", x, x.name)
     ctx.db.commit()
-    return FileResponse(files.path_of(x.storage_key), media_type="application/octet-stream", filename=x.name, headers={"Cache-Control": "no-store"})
+    safe_name = x.name.replace('"', "").replace("\r", "").replace("\n", "")
+    return Response(files.read_bytes(x.storage_key), media_type="application/octet-stream",
+                    headers={"Content-Disposition": f'attachment; filename="{safe_name}"', "Cache-Control": "no-store"})
 
 
 class ReqIn(BaseModel):

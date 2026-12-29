@@ -17,6 +17,7 @@ from ..db import utcnow
 from ..deps import Ctx, DONE_OBLIGATION, fetch, get_ctx, jsonable, limit_check, log, log_for, need, out, plan_of, platform_admin, scoped, verify_chain
 from ..security import PERMISSIONS, ROLES, new_token, token_hash
 from ..services.compliance import template_rows
+from ..services.email import send_email
 
 r = APIRouter()
 
@@ -109,7 +110,13 @@ def invite(d: InviteIn, ctx: Ctx = Depends(need("tenant.users.manage"))):
     ctx.db.add(inv)
     log(ctx, "user.invited", inv, f"{email} as {ROLES[d.role]['name']}")
     ctx.db.commit()
-    return {"path": f"/invite/?token={tok}", "expires_at": jsonable(inv.expires_at)}
+    path = f"/invite/?token={tok}"
+    mail = send_email(
+        email,
+        f"Invitation to join {ctx.tenant.name} on VTAB CA360 AI",
+        f"Hello {d.name or email},\n\nYou have been invited as {ROLES[d.role]['name']} on {ctx.tenant.name}.\nOpen this link to accept (expires in 7 days):\n{path}\n",
+    )
+    return {"path": path, "expires_at": jsonable(inv.expires_at), "emailed": mail["sent"]}
 
 
 @r.delete("/invitations/{iid}", tags=["firm"])
@@ -202,12 +209,19 @@ def activity_verify(ctx: Ctx = Depends(need("activity.read"))):
     return verify_chain(ctx)
 
 
+_NOTIF_CHECKED: dict[str, float] = {}
+
+
 @r.get("/notifications", tags=["notifications"])
 def notifications(ctx: Ctx = Depends(get_ctx)):
     if not ctx.member:
         return {"items": [], "unread": 0}
-    today = date.today()
-    if ctx.member.role != "client":  # reminders are created when the bell is loaded; no scheduler is needed
+    import time
+
+    today, now_ts = date.today(), time.monotonic()
+    last = _NOTIF_CHECKED.get(ctx.user.id, 0.0)
+    if ctx.member.role != "client" and (now_ts - last > 300):  # check at most once every 5 mins per user
+        _NOTIF_CHECKED[ctx.user.id] = now_ts
         for t in ctx.db.scalars(select(m.Task).where(m.Task.assignee_id == ctx.user.id, m.Task.due_on < today, m.Task.status.not_in(["Completed", "Cancelled"])).limit(30)):
             _remind(ctx, f"Task overdue: {t.title}", f"/tasks/?id={t.id}", f"overdue|{t.id}")
         for o in ctx.db.scalars(select(m.Obligation).where(m.Obligation.assignee_id == ctx.user.id, m.Obligation.due_on <= today + timedelta(days=3), m.Obligation.status.not_in(DONE_OBLIGATION)).limit(30)):

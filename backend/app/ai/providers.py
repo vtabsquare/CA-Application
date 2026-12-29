@@ -64,7 +64,7 @@ def _gemini(system: str, prompt: str) -> Reply:
     import httpx
 
     try:
-        r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{settings.gemini_model}:generateContent", headers={"x-goog-api-key": settings.gemini_key}, timeout=120,
+        r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{settings.gemini_model}:generateContent", headers={"x-goog-api-key": settings.gemini_key}, timeout=15,
                        json={"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": prompt}]}]})
     except httpx.HTTPError:
         raise AIError("Could not reach Gemini. Check the internet connection.")

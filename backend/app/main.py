@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.exc import IntegrityError
 
-from .api import assist, audit, auth, firm, money, practice, tax
+from .api import assist, audit, auth, firm, mocks, money, practice, tax
 from .config import ROOT
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -18,7 +18,7 @@ lg = logging.getLogger("ca360")
 WEB = (ROOT / "web").resolve()
 
 app = FastAPI(title="VTAB CA360 AI", version="1.0.0", docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
-for mod in (auth, firm, practice, audit, tax, money, assist):
+for mod in (auth, firm, practice, audit, tax, money, assist, mocks):
     app.include_router(mod.r, prefix="/api/v1")
 
 CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"

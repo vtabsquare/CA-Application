@@ -4,7 +4,7 @@ import { BarChart3, Bell, Bot, Briefcase, Building2, CalendarCheck, ClipboardChe
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { api, ApiError, Row, useApi, useCan, useMe, useRefresh, when } from "@/lib/api";
+import { api, ApiError, Row, useApi, useCan, useMe, useNetworkActivity, useRefresh, when } from "@/lib/api";
 import { Toasts } from "./ui";
 
 const NAV: [string, [string, string, LucideIcon, string][]][] = [
@@ -14,10 +14,57 @@ const NAV: [string, [string, string, LucideIcon, string][]][] = [
   ["Firm", [["AI Agent Centre", "/ai/", Bot, "ai.execute"], ["Billing", "/billing/", HandCoins, "billing.read"], ["Team and time", "/team/", Users, "employees.read"], ["Reports", "/reports/", BarChart3, "reports.read"], ["Activity log", "/activity/", History, "activity.read"], ["Firm settings", "/settings/", Settings, "tenant.settings.manage"]]],
 ];
 const OPEN = ["/login/", "/invite/"];
+const normPath = (p: string) => (!p || p === "/" ? "/" : p.replace(/\/+$/, "") + "/");
+
+function GlobalLoader({ navBusy }: { navBusy: boolean }) {
+  const { reads, writes } = useNetworkActivity();
+  // Only block the viewport for explicit mutations or route changes; page reads use the top progress bar + <Load> skeletons so background refetches never cover toasts.
+  const showCard = writes > 0 || navBusy;
+  const active = reads > 0 || writes > 0 || navBusy;
+  if (!active) return null;
+  return (
+    <>
+      <div aria-hidden className="no-print pointer-events-none fixed inset-x-0 top-0 z-[8000] h-1 overflow-hidden bg-slate-200/80">
+        <div className="h-full w-full animate-pulse bg-teal" />
+      </div>
+      {showCard && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print fixed inset-0 z-[9000] flex items-center justify-center bg-slate-900/20 p-4 backdrop-blur-[1px]"
+        >
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-navy/15 bg-white px-8 py-6 shadow-2xl">
+            <Logo />
+            <svg className="ca360-spin h-10 w-10 text-teal" viewBox="0 0 36 36" fill="none" aria-hidden>
+              <circle cx="18" cy="18" r="14" stroke="#e2e8f0" strokeWidth="3.5" />
+              <path d="M18 4a14 14 0 0 1 14 14" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+            </svg>
+            <p className="text-[14px] font-medium text-navy">
+              {writes > 0 ? "Processing, please wait…" : "Loading, please wait…"}
+            </p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
 
 export function Shell({ children }: { children: ReactNode }) {
-  const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: (n, e) => !(e instanceof ApiError && e.status >= 400 && e.status < 500) && n < 1 } } }));
-  return <QueryClientProvider client={qc}><Toasts><Gate>{children}</Gate></Toasts></QueryClientProvider>;
+  const path = normPath(usePathname());
+  const [navBusy, setNavBusy] = useState(false);
+  useEffect(() => { setNavBusy(false); }, [path]);
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest("a[href]");
+      if (!a) return;
+      const href = a.getAttribute("href") || "";
+      if (href.startsWith("/") && !href.startsWith("/api/") && normPath(href.split("?")[0]) !== path) setNavBusy(true);
+    };
+    document.addEventListener("click", onDocClick, true);
+    return () => document.removeEventListener("click", onDocClick, true);
+  }, [path]);
+  const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 120_000, gcTime: 600_000, refetchOnWindowFocus: false, retry: (n, e) => !(e instanceof ApiError && e.status >= 400 && e.status < 500) && n < 1 } } }));
+  return <QueryClientProvider client={qc}><Toasts><GlobalLoader navBusy={navBusy} /><Gate>{children}</Gate></Toasts></QueryClientProvider>;
 }
 
 export const Logo = ({ light }: { light?: boolean }) => (
@@ -28,17 +75,32 @@ export const Logo = ({ light }: { light?: boolean }) => (
 );
 
 function Gate({ children }: { children: ReactNode }) {
-  const path = usePathname(), router = useRouter(), me = useMe();
+  const path = normPath(usePathname()), router = useRouter(), me = useMe();
   const open = OPEN.includes(path), signedOut = me.error?.status === 401 || me.error?.status === 403;
   const home = me.data ? (me.data.role === "client" ? "/portal/" : me.data.role === "platform" ? "/admin/" : "/") : "";
+  const alreadySignedIn = !!home && path === "/login/";
   const wrong = !!home && !open && ((home !== "/" && !path.startsWith(home) && path !== "/account/") || (home === "/" && (path.startsWith("/portal/") || path.startsWith("/admin/"))));
   useEffect(() => {
     if (!open && signedOut) router.replace("/login/");
-    else if (wrong) router.replace(home);
-  }, [open, signedOut, wrong, home, router]);
-  if (open) return <>{children}</>;
+    else if (alreadySignedIn || wrong) router.replace(home);
+  }, [open, signedOut, alreadySignedIn, wrong, home, router]);
+  if (open && !alreadySignedIn) return <>{children}</>;
   if (me.error && !signedOut) return <div className="p-10 text-center"><p className="mb-3">{me.error.message}</p><button className="underline" onClick={() => me.refetch()}>Try again</button></div>;
-  if (!me.data || wrong) return <div className="p-10 text-center text-mute">Loading…</div>;
+  if (!me.data || alreadySignedIn || wrong) return (
+    <div aria-busy="true" aria-label="Loading workspace" className="flex min-h-screen flex-col items-center justify-center bg-page p-6">
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-line bg-white px-10 py-8 shadow-sm">
+        <Logo />
+        <svg className="ca360-spin h-10 w-10 text-navy" viewBox="0 0 36 36" fill="none" aria-hidden>
+          <circle cx="18" cy="18" r="14" stroke="#e2e8f0" strokeWidth="3.5" />
+          <path d="M18 4a14 14 0 0 1 14 14" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+        </svg>
+        <div className="text-center">
+          <p className="font-medium text-navy">Loading workspace…</p>
+          <p className="mt-0.5 text-[13px] text-mute">Verifying session and permissions</p>
+        </div>
+      </div>
+    </div>
+  );
   return <Frame me={me.data} home={home}>{children}</Frame>;
 }
 

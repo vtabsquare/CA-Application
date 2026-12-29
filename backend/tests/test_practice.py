@@ -165,7 +165,7 @@ def test_agents_work_without_a_model_and_say_so(world):
     for k in agents.AGENTS:
         if k != "audit":
             r = world.a.post(f"/ai-agents/{k}/run", {"client_id": world.c1})
-            assert r["provider"] == "rules" and "No AI model was used" in r["output"] and r["status"] == "Draft"
+            assert r["provider"] == "rules" and any(s in r["output"].lower() for s in ("live database", "rule-based")) and r["status"] == "Draft"
     world.tax_exec.post("/ai-agents/audit/run", {}, 403)
     world.audit_exec.post("/ai-agents/billing/run", {}, 403)
 
