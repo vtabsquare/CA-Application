@@ -14,7 +14,7 @@ from app.main import app
 def test_every_route_needs_sign_in(world):
     """Walks the whole API without a session. A new route that forgets its guard fails here."""
     c = TestClient(app, headers={"X-CA360": "1"}, raise_server_exceptions=False)
-    public = {"/api/v1/auth/login", "/api/v1/auth/invitation/{token}", "/api/v1/health"}
+    public = {"/api/v1/auth/login", "/api/v1/auth/invitation/{token}", "/api/v1/auth/password-reset/request", "/api/v1/auth/password-reset/confirm", "/api/v1/health"}
     seen = 0
     for path, ops in app.openapi()["paths"].items():
         for method in ops:

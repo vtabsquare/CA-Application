@@ -11,7 +11,8 @@ from .. import models as m
 from ..config import settings
 from ..db import get_db, utcnow
 from ..deps import COOKIE, Ctx, get_ctx, jsonable, log_for
-from ..security import ROLES, hash_password, new_token, password_problem, token_hash, totp_check, totp_secret, verify_password
+from ..security import ROLES, hash_password, new_token, password_problem, sign, token_hash, totp_check, totp_secret, unsign, verify_password
+from ..services.email import send_email, smtp_configured
 
 r = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -150,7 +151,19 @@ def mfa_start(ctx: Ctx = Depends(get_ctx)):
         raise HTTPException(409, "Two-step sign-in is already on.")
     ctx.user.mfa_secret = totp_secret()
     ctx.db.commit()
-    return {"secret": ctx.user.mfa_secret, "uri": f"otpauth://totp/VTAB%20CA360:{ctx.user.email}?secret={ctx.user.mfa_secret}&issuer=VTAB%20CA360"}
+    uri = f"otpauth://totp/VTAB%20CA360:{ctx.user.email}?secret={ctx.user.mfa_secret}&issuer=VTAB%20CA360"
+    qr = ""
+    try:
+        import base64
+        import io
+        import qrcode
+
+        buf = io.BytesIO()
+        qrcode.make(uri).save(buf, format="PNG")
+        qr = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:
+        qr = ""
+    return {"secret": ctx.user.mfa_secret, "uri": uri, "qr": qr}
 
 
 @r.post("/mfa/{action}")
@@ -208,5 +221,59 @@ def accept(token: str, d: AcceptIn, db: Session = Depends(get_db)):
         db.add(m.Membership(tenant_id=inv.tenant_id, user_id=user.id, role=inv.role, client_id=inv.client_id, created_by=inv.created_by))
     inv.accepted_at = utcnow()
     log_for(db, inv.tenant_id, user.id, "user.joined", "users", user.id, f"{user.email} joined as {ROLES[inv.role]['name']}")
+    db.commit()
+    return {"ok": True}
+
+
+class ResetRequestIn(BaseModel):
+    email: str = Field(max_length=200)
+
+
+class ResetConfirmIn(BaseModel):
+    token: str = Field(max_length=400)
+    new_password: str = Field(max_length=200)
+
+
+@r.post("/password-reset/request")
+def password_reset_request(d: ResetRequestIn, req: Request, db: Session = Depends(get_db)):
+    """Self-service password reset. Always returns 200 to avoid disclosing registered emails."""
+    email = d.email.strip().lower()
+    user = db.scalar(select(m.User).where(m.User.email == email, m.User.active.is_(True)))
+    out_data: dict = {"ok": True, "emailed": False}
+    if user:
+        fingerprint = token_hash(user.password_hash)[:16]
+        tok = sign(f"pwreset|{user.id}|{fingerprint}", 3600)
+        reset_path = f"/login/?reset={tok}"
+        base = str(req.base_url).rstrip("/")
+        mail = send_email(
+            user.email,
+            "Reset your VTAB CA360 AI password",
+            f"Hello {user.name},\n\nUse the link below within 1 hour to set a new password:\n{base}{reset_path}\n\nIf you did not request this, you can ignore this email.",
+        )
+        out_data["emailed"] = mail["sent"]
+        if not smtp_configured() and settings.env != "production":
+            out_data["reset_path"] = reset_path
+    return out_data
+
+
+@r.post("/password-reset/confirm")
+def password_reset_confirm(d: ResetConfirmIn, db: Session = Depends(get_db)):
+    payload = unsign(d.token)
+    if not payload or not payload.startswith("pwreset|"):
+        raise HTTPException(400, "This password reset link is invalid or has expired.")
+    parts = payload.split("|")
+    if len(parts) != 3:
+        raise HTTPException(400, "This password reset link is invalid or has expired.")
+    _, uid, fingerprint = parts
+    user = db.get(m.User, uid)
+    if not user or not user.active or token_hash(user.password_hash)[:16] != fingerprint:
+        raise HTTPException(400, "This password reset link has already been used or expired.")
+    if p := password_problem(d.new_password):
+        raise HTTPException(422, p)
+    user.password_hash = hash_password(d.new_password)
+    for s in db.scalars(select(m.UserSession).where(m.UserSession.user_id == user.id, m.UserSession.revoked_at.is_(None))):
+        s.revoked_at = utcnow()
+    for f in _firms(db, user):
+        log_for(db, f["id"], user.id, "auth.password_reset", "users", user.id)
     db.commit()
     return {"ok": True}

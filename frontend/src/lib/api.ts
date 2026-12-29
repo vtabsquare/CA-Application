@@ -1,7 +1,7 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any>;
@@ -12,8 +12,29 @@ export class ApiError extends Error {
   }
 }
 
+let _reads = 0, _writes = 0;
+let _snap = { reads: 0, writes: 0 };
+const _listeners = new Set<() => void>();
+const _emit = () => {
+  _snap = { reads: _reads, writes: _writes };
+  _listeners.forEach((fn) => fn());
+};
+export const useNetworkActivity = () =>
+  useSyncExternalStore(
+    (cb) => {
+      _listeners.add(cb);
+      return () => _listeners.delete(cb);
+    },
+    () => _snap,
+    () => _snap,
+  );
+
 export async function api<T = Row>(path: string, method = "GET", body?: unknown): Promise<T> {
   const form = body instanceof FormData;
+  const isWrite = method.toUpperCase() !== "GET" && method.toUpperCase() !== "HEAD";
+  if (isWrite) _writes++;
+  else _reads++;
+  _emit();
   let res: Response;
   try {
     res = await fetch("/api/v1" + path, {
@@ -21,12 +42,17 @@ export async function api<T = Row>(path: string, method = "GET", body?: unknown)
       headers: { "X-CA360": "1", ...(body && !form ? { "Content-Type": "application/json" } : {}) },
       body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     });
-  } catch {
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(res.status, typeof data.detail === "string" ? data.detail : "Something went wrong. Please try again.");
+    return data as T;
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
     throw new ApiError(0, "The server is not responding. Check that the app is still running.");
+  } finally {
+    if (isWrite) _writes = Math.max(0, _writes - 1);
+    else _reads = Math.max(0, _reads - 1);
+    _emit();
   }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, typeof data.detail === "string" ? data.detail : "Something went wrong. Please try again.");
-  return data as T;
 }
 
 export function useApi<T = Row>(path: string | null) {
@@ -39,7 +65,7 @@ export function useRefresh() {
   return () => qc.invalidateQueries();
 }
 
-export const useMe = () => useQuery<Row, ApiError>({ queryKey: ["/auth/me"], queryFn: () => api("/auth/me"), staleTime: 60_000 });
+export const useMe = () => useQuery<Row, ApiError>({ queryKey: ["/auth/me"], queryFn: () => api("/auth/me"), staleTime: 300_000, refetchOnWindowFocus: false });
 export function useCan() {
   const { data } = useMe();
   return (p: string) => !!data?.permissions?.includes(p);

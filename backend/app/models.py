@@ -8,6 +8,7 @@ from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, 
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base, Money, Owned, Row
+from .services.crypto import EncryptedString
 
 U = Uuid(as_uuid=False)
 
@@ -149,8 +150,8 @@ class Client(Owned, Base):
     name: Mapped[str] = s(200, index=True)
     trade_name: Mapped[str] = s()
     entity_type: Mapped[str] = s(60)
-    pan: Mapped[str] = s(10)
-    tan: Mapped[str] = s(10)
+    pan: Mapped[str] = mapped_column(EncryptedString(), default="")
+    tan: Mapped[str] = mapped_column(EncryptedString(), default="")
     cin: Mapped[str] = s(30)
     email: Mapped[str] = s()
     phone: Mapped[str] = s(40)

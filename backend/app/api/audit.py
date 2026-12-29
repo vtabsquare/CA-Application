@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import random
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
 
@@ -46,14 +46,39 @@ def options(ctx: Ctx = Depends(need("audits.read"))):
 
 
 def _progress(ctx: Ctx, a: m.Audit) -> dict:
-    n = lambda model, *w: ctx.db.scalar(select(func.count(model.id)).where(model.audit_id == a.id, *w))  # noqa: E731
-    return {"procedures": n(m.AuditProcedure), "procedures_done": n(m.AuditProcedure, m.AuditProcedure.status == "Done"), "workpapers": n(m.Workpaper), "workpapers_approved": n(m.Workpaper, m.Workpaper.status == "Approved"),
-            "exceptions": n(m.AuditException), "exceptions_open": n(m.AuditException, m.AuditException.status == "Open"), "notes_open": n(m.ReviewNote, m.ReviewNote.status != "Resolved"), "observations_open": n(m.Observation, m.Observation.status == "Open")}
+    return _progress_many(ctx, [a.id])[a.id]
+
+
+def _progress_many(ctx: Ctx, aids: list[str]) -> dict[str, dict]:
+    res = {aid: {"procedures": 0, "procedures_done": 0, "workpapers": 0, "workpapers_approved": 0, "exceptions": 0, "exceptions_open": 0, "notes_open": 0, "observations_open": 0} for aid in aids}
+    if not aids:
+        return res
+    for aid, st, cnt in ctx.db.execute(select(m.AuditProcedure.audit_id, m.AuditProcedure.status, func.count(m.AuditProcedure.id)).where(m.AuditProcedure.audit_id.in_(aids)).group_by(m.AuditProcedure.audit_id, m.AuditProcedure.status)):
+        res[aid]["procedures"] += cnt
+        if st == "Done":
+            res[aid]["procedures_done"] += cnt
+    for aid, st, cnt in ctx.db.execute(select(m.Workpaper.audit_id, m.Workpaper.status, func.count(m.Workpaper.id)).where(m.Workpaper.audit_id.in_(aids)).group_by(m.Workpaper.audit_id, m.Workpaper.status)):
+        res[aid]["workpapers"] += cnt
+        if st == "Approved":
+            res[aid]["workpapers_approved"] += cnt
+    for aid, st, cnt in ctx.db.execute(select(m.AuditException.audit_id, m.AuditException.status, func.count(m.AuditException.id)).where(m.AuditException.audit_id.in_(aids)).group_by(m.AuditException.audit_id, m.AuditException.status)):
+        res[aid]["exceptions"] += cnt
+        if st == "Open":
+            res[aid]["exceptions_open"] += cnt
+    for aid, cnt in ctx.db.execute(select(m.ReviewNote.audit_id, func.count(m.ReviewNote.id)).where(m.ReviewNote.audit_id.in_(aids), m.ReviewNote.status != "Resolved").group_by(m.ReviewNote.audit_id)):
+        res[aid]["notes_open"] += cnt
+    for aid, cnt in ctx.db.execute(select(m.Observation.audit_id, func.count(m.Observation.id)).where(m.Observation.audit_id.in_(aids), m.Observation.status == "Open").group_by(m.Observation.audit_id)):
+        res[aid]["observations_open"] += cnt
+    return res
 
 
 @r.get("/audits")
 def audits(ctx: Ctx = Depends(need("audits.read"))):
-    return page(ctx, scoped(ctx, m.Audit).order_by(m.Audit.created_at.desc()), 300, 0, lambda a: out(a, progress=_progress(ctx, a)))
+    stmt = scoped(ctx, m.Audit).order_by(m.Audit.created_at.desc())
+    total = ctx.db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
+    rows = list(ctx.db.scalars(stmt.limit(300)))
+    prog = _progress_many(ctx, [a.id for a in rows])
+    return {"items": [out(a, progress=prog[a.id]) for a in rows], "total": total}
 
 
 @r.post("/audits")
@@ -467,7 +492,11 @@ class WpIn(BaseModel):
 
 def _event(ctx: Ctx, w: m.Workpaper, action: str, comment: str = ""):
     ctx.db.flush()
-    ctx.db.add(m.WorkpaperEvent(workpaper_id=w.id, version=w.version, action=action, comment=comment, snapshot={k: getattr(w, k) for k in WP_FIELDS + ["ref", "status"]}))
+    last = ctx.db.scalar(select(func.max(m.WorkpaperEvent.created_at)).where(m.WorkpaperEvent.workpaper_id == w.id))
+    ts = utcnow()
+    if last and ts <= last:
+        ts = last + timedelta(milliseconds=1)
+    ctx.db.add(m.WorkpaperEvent(workpaper_id=w.id, version=w.version, action=action, comment=comment, created_at=ts, snapshot={k: getattr(w, k) for k in WP_FIELDS + ["ref", "status"]}))
 
 
 @r.get("/audits/{aid}/workpapers")

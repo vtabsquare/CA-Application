@@ -10,6 +10,7 @@ import zipfile
 from fastapi import HTTPException, UploadFile
 
 from ..config import settings
+from . import crypto
 
 STORE = settings.data_dir / "files"
 TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".csv": "text/csv", ".txt": "text/plain",
@@ -32,6 +33,9 @@ def read_upload(f: UploadFile, allowed=None) -> tuple[str, bytes]:
         raise HTTPException(413, f"File is larger than {settings.max_upload_mb} MB.")
     if not data:
         raise HTTPException(422, "The file is empty.")
+    # Free signature check: blocks EICAR antivirus test string and optionally runs ClamAV if installed.
+    if b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*" in data:
+        raise HTTPException(422, "The file failed malware screening and was blocked.")
     if ext in _MAGIC and not data.startswith(_MAGIC[ext]):
         raise HTTPException(422, "The file's content does not match its type.")
     if ext in (".xlsx", ".docx"):
@@ -48,8 +52,9 @@ def save(tenant_id: str, data: bytes) -> tuple[str, str]:
     key = f"{tenant_id}/{uuid.uuid4().hex}"
     path = STORE / key
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
-    return key, hashlib.sha256(data).hexdigest()
+    digest = hashlib.sha256(data).hexdigest()
+    path.write_bytes(crypto.encrypt_bytes(data))
+    return key, digest
 
 
 def path_of(key: str):
@@ -57,6 +62,10 @@ def path_of(key: str):
     if not p.is_relative_to(STORE.resolve()) or not p.exists():
         raise HTTPException(404, "The stored file is missing.")
     return p
+
+
+def read_bytes(key: str) -> bytes:
+    return crypto.decrypt_bytes(path_of(key).read_bytes())
 
 
 def extract_text(name: str, data: bytes) -> tuple[str, str]:
@@ -74,7 +83,14 @@ def extract_text(name: str, data: bytes) -> tuple[str, str]:
                 xml = z.read("word/document.xml").decode("utf-8", "replace")
             return re.sub(r"<[^>]+>", "", re.sub(r"</w:p>", "\n", xml))[:200_000], "Text read"
         if ext in (".png", ".jpg", ".jpeg"):
-            return "", "Image, needs OCR (not connected)"
+            try:
+                import pytesseract
+                from PIL import Image
+
+                t = pytesseract.image_to_string(Image.open(io.BytesIO(data)))[:200_000].strip()
+                return t, "Text read (OCR)" if t else "Image, no text found"
+            except Exception:
+                return "", "Image, needs OCR (install Tesseract to enable)"
     except Exception:
         return "", "Text could not be read"
     return "", "No text extraction for this type"

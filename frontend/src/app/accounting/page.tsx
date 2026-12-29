@@ -3,17 +3,18 @@ import { useState } from "react";
 import { AiRun } from "@/components/ai";
 import { Bars } from "@/components/charts";
 import { ImportModal, importCols } from "@/components/shared";
-import { Button, Card, Empty, Form, Load, Modal, Note, Page, Table, useDialog } from "@/components/ui";
-import { fyList, inr, monthName, Row, short, thisFy, useApi, useCan, useLookups } from "@/lib/api";
+import { Badge, Button, Card, Empty, Form, Load, Modal, Note, Page, Table, useAct, useDialog } from "@/components/ui";
+import { api, fyList, inr, monthName, Row, short, thisFy, useApi, useCan, useLookups } from "@/lib/api";
 
 const LINES: [string, string, boolean?][] = [["revenue", "Revenue"], ["purchases", "Purchases"], ["direct_exp", "Direct expenses"], ["gross_profit", "Gross profit", true], ["other_income", "Other income"], ["indirect_exp", "Indirect expenses"], ["net_profit", "Net profit", true], ["net_worth", "Net worth", true], ["borrowings", "Borrowings"], ["current_liabilities", "Current liabilities"], ["cash_bank", "Cash and bank"], ["receivables", "Receivables"], ["inventory", "Inventory"], ["current_assets", "Current assets", true]];
 export default function Accounting() {
-  const l = useLookups(), can = useCan(), dlg = useDialog(), [pick, setPick] = useState(""), client = pick || l.withBooks || l.clients[0]?.value || "";
+  const l = useLookups(), can = useCan(), dlg = useDialog(), { act, busy } = useAct(), [pick, setPick] = useState(""), [syncInfo, setSyncInfo] = useState<Row>(), client = pick || l.withBooks || l.clients[0]?.value || "";
   const q = useApi(client ? `/accounting/analysis?client_id=${client}` : null), im = useApi(client ? `/imports?client_id=${client}&kind=tb,gl` : null), d = q.data, y: Row[] = d?.years || [];
   const load = () => dlg.open((c) => <Pick client={client} onClose={c} />);
   return (
-    <Page title="Financial analysis" note="Worked out from the imported trial balance and ledger. Each ratio shows its formula." actions={<><select aria-label="Client" className="input !w-60" value={client} onChange={(e) => setPick(e.target.value)}>{l.clients.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>{can("accounting.import") && client && <Button kind="primary" onClick={load}>Import books</Button>}</>}>
+    <Page title="Financial analysis" note="Worked out from the imported trial balance and ledger. Each ratio shows its formula." actions={<><select aria-label="Client" className="input !w-60" value={client} onChange={(e) => { setPick(e.target.value); setSyncInfo(undefined); }}>{l.clients.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>{can("accounting.import") && client && <><Button busy={busy} onClick={() => act(async () => { const r = await api(`/demo-integrations/clients/${client}/mock-sync`, "POST", { source: "Tally Prime" }); setSyncInfo(r); return r; }, (r) => `[DEMO MOCK] Synced ${r.records_preview.vouchers} vouchers from Tally (${r.sync_id})`)}>Sync Tally / Zoho [DEMO MOCK]</Button><Button kind="primary" onClick={load}>Import books</Button></>}</>}>
       {dlg.node}
+      {syncInfo && <Note><span className="inline-flex flex-wrap items-center gap-2"><Badge tone="good">{`[DEMO MOCK] ${syncInfo.source} Synced`}</Badge><span>ID: <strong>{syncInfo.sync_id}</strong> — {syncInfo.records_preview?.ledgers} ledgers, {syncInfo.records_preview?.vouchers} vouchers, {syncInfo.records_preview?.invoices} invoices.</span></span></Note>}
       {!client ? <Card><Empty>Add a client first.</Empty></Card> : <Load q={q}>{!y.length ? <Card><Empty>No trial balance has been imported for this client.</Empty></Card> : <div className="space-y-4">
         {y.map((r) => <div key={r.period}>{Number(r.difference) !== 0 && r.difference && <Note tone="warn">The {r.period} trial balance does not agree by {inr(r.difference, 2)}. Treat its figures with care.</Note>}{!!r.unclassified.length && <Note tone="warn">{r.period}: these accounts were not recognised and are left out: {r.unclassified.join(", ")}.</Note>}</div>)}
         <div className="grid gap-4 xl:grid-cols-2">

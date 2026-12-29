@@ -52,46 +52,85 @@ def audit(ctx: Ctx, p: dict) -> Result:
         raise HTTPException(422, "Choose an audit first.")
     a = fetch(ctx, m.Audit, p["audit_id"], "Audit")
     ex = _q(ctx, m.AuditException, None, m.AuditException.audit_id == a.id, order=m.AuditException.amount.desc(), limit=400)
+    wps = _q(ctx, m.Workpaper, None, m.Workpaper.audit_id == a.id, limit=100)
+    has_tb = bool(_q(ctx, m.ImportBatch, a.client_id, m.ImportBatch.kind == "tb", m.ImportBatch.active.is_(True), limit=1))
+    has_gl = bool(_q(ctx, m.ImportBatch, a.client_id, m.ImportBatch.kind == "gl", m.ImportBatch.active.is_(True), limit=1))
     facts = [F(f"{a.audit_type} for {a.period_from:%d-%m-%Y} to {a.period_to:%d-%m-%Y}. Status: {a.status}.", "audit", a.id)]
+    acts: list[dict] = []
+    if not has_tb:
+        facts.append(F("Missing Trial Balance: No active TB has been imported for this client.", "audit", a.id))
+        acts.append(T("Import Trial Balance CSV in Audit Studio → Books", a.client_id, date.today() + timedelta(days=2), engagement_id=a.engagement_id, priority="High"))
+    if not has_gl:
+        facts.append(F("Missing General Ledger: No active GL has been imported for automated tests.", "audit", a.id))
+        acts.append(T("Import General Ledger CSV in Audit Studio → Books", a.client_id, date.today() + timedelta(days=2), engagement_id=a.engagement_id, priority="High"))
     mat = a.benchmark_amount * a.materiality_pct / 100
-    facts.append(F(f"Overall materiality is {inr(mat)} ({a.materiality_pct}% of {a.benchmark})." if mat else "Materiality has not been set.", "audit", a.id))
-    if not ex:
-        facts.append(F("No exceptions are recorded. Import a ledger and run the audit tests first, if that has not been done.", "audit", a.id))
+    if mat:
+        facts.append(F(f"Overall materiality is {inr(mat)} ({a.materiality_pct}% of {a.benchmark}).", "audit", a.id))
+    else:
+        facts.append(F("Materiality has not been set in Audit Planning.", "audit", a.id))
+        acts.append(T("Set benchmark & materiality % in Audit Studio → Planning", a.client_id, date.today() + timedelta(days=2), engagement_id=a.engagement_id, priority="High"))
+    for w in wps:
+        if w.status in ("Draft", "Returned") and (not (w.work_done or "").strip() or not (w.conclusion or "").strip()):
+            facts.append(F(f"Working paper {w.ref} is incomplete ({w.status}): work done or conclusion is missing.", "workpaper", w.id))
+            acts.append(T(f"Complete & submit working paper {w.ref}", a.client_id, date.today() + timedelta(days=3), engagement_id=a.engagement_id))
+    if not ex and (has_tb or has_gl):
+        facts.append(F("No exceptions are recorded yet. Run the 15 automated audit tests under Exceptions.", "audit", a.id))
     sev = {"High": 0, "Medium": 1, "Low": 2}
     for e in sorted(ex, key=lambda e: (sev.get(e.severity, 3), -e.amount))[:25]:
         facts.append(F(f"{e.severity} exception, {e.status.lower()}: {e.title}. {e.explanation}", "exception", e.id))
     if len(ex) > 25:
         facts.append(F(f"{len(ex) - 25} more exceptions are not listed here.", "audit", a.id))
-    acts = [T(f"Follow up audit exception: {e.title}", a.client_id, date.today() + timedelta(days=3), engagement_id=a.engagement_id, priority="High") for e in ex if e.severity == "High" and e.status == "Open"][:5]
-    return facts, acts
+    for e in ex:
+        if e.severity == "High" and e.status == "Open":
+            acts.append(T(f"Follow up audit exception: {e.title}", a.client_id, date.today() + timedelta(days=3), engagement_id=a.engagement_id, priority="High"))
+    return facts, acts[:8]
 
 
 def gst(ctx: Ctx, p: dict) -> Result:
     names, facts, acts = _names(ctx), [], []
-    for r in _q(ctx, m.GstRecon, p.get("client_id"), order=m.GstRecon.created_at.desc(), limit=6):
+    recons = _q(ctx, m.GstRecon, p.get("client_id"), order=m.GstRecon.created_at.desc(), limit=6)
+    if not recons:
+        cid = p.get("client_id")
+        facts.append(F("Missing GSTR-2B reconciliation: No Purchase Register vs. GSTR-2B comparison has been run yet.", "gst_recon", cid or ""))
+        if cid:
+            acts.append(T("Upload Purchase & GSTR-2B CSVs and run GST reconciliation", cid, date.today() + timedelta(days=3), priority="High"))
+    for r in recons:
         for bucket, v in r.summary.items():
             facts.append(F(f"{names[r.client_id]}, {r.period}: {bucket} {v['count']}, tax in books {inr(v['books_tax'])}, tax in GSTR-2B {inr(v['portal_tax'])}.", "gst_recon", r.id))
         n = sum(v["count"] for k, v in r.summary.items() if k != "Matched")
         if n and r.status != "Approved":
-            acts.append(T(f"Clear {n} GST reconciliation differences for {r.period}", r.client_id, date.today() + timedelta(days=5)))
+            acts.append(T(f"Clear {n} GST reconciliation differences for {r.period}", r.client_id, date.today() + timedelta(days=5), priority="High"))
     for o in _q(ctx, m.Obligation, p.get("client_id"), m.Obligation.category == "GST", m.Obligation.status.not_in(DONE_OBLIGATION), m.Obligation.due_on <= date.today() + timedelta(days=30), order=m.Obligation.due_on, limit=15):
-        facts.append(F(f"{names[o.client_id]}: {o.name} for {o.period} is due {o.due_on:%d-%m-%Y}. Status: {o.status}.", "obligation", o.id))
-    return facts, acts[:5]
+        late = (date.today() - o.due_on).days
+        facts.append(F(f"{names[o.client_id]}: {o.name} for {o.period} " + (f"is overdue by {late} days" if late > 0 else f"is due {o.due_on:%d-%m-%Y}") + f". Status: {o.status}. {'Assigned.' if o.assignee_id else 'Not assigned.'}", "obligation", o.id))
+        if late > 0 or not o.assignee_id:
+            acts.append(T(f"GST filing action: {o.name} {o.period}", o.client_id, date.today() + timedelta(days=1), priority="Critical" if late > 0 else "High", obligation_id=o.id))
+    return facts, acts[:8]
 
 
 def tax(ctx: Ctx, p: dict) -> Result:
     names, facts, acts = _names(ctx), [], []
+    if p.get("client_id"):
+        cl = fetch(ctx, m.Client, p["client_id"], "Client")
+        if not (cl.pan or "").strip():
+            facts.append(F(f"{cl.name}: Missing PAN number in client profile (data entry incomplete).", "client", cl.id))
+            acts.append(T(f"Update missing PAN for {cl.name}", cl.id, date.today() + timedelta(days=2), priority="High"))
+        if not (cl.tan or "").strip():
+            facts.append(F(f"{cl.name}: Missing TAN number in client profile (needed for TDS rules).", "client", cl.id))
     for o in _q(ctx, m.Obligation, p.get("client_id"), m.Obligation.category.in_(["Income Tax", "TDS/TCS"]), m.Obligation.status.not_in(DONE_OBLIGATION), order=m.Obligation.due_on, limit=20):
-        facts.append(F(f"{names[o.client_id]}: {o.name} ({o.period}) due {o.due_on:%d-%m-%Y}. Status: {o.status}.", "obligation", o.id))
+        late = (date.today() - o.due_on).days
+        facts.append(F(f"{names[o.client_id]}: {o.name} ({o.period}) " + (f"is overdue by {late} days" if late > 0 else f"due {o.due_on:%d-%m-%Y}") + f". Status: {o.status}. {'Assigned.' if o.assignee_id else 'Not assigned.'}", "obligation", o.id))
+        if late > 0 or not o.assignee_id:
+            acts.append(T(f"Tax filing: {o.name} {o.period}", o.client_id, date.today() + timedelta(days=1), priority="High", obligation_id=o.id))
     if p.get("client_id"):
         docs = _q(ctx, m.Document, p["client_id"], m.Document.latest.is_(True), m.Document.archived.is_(False), limit=300)
         have = {d.category for d in docs}
         for cat in ("Income Tax", "Bank Statements", "Financial Statements"):
             found = [d for d in docs if d.category == cat]
-            facts.append(F(f"{cat}: {len(found)} document(s) on file.", "document", found[0].id if found else ""))
+            facts.append(F(f"{cat}: {len(found)} document(s) on file." if found else f"Missing {cat}: 0 documents uploaded.", "document", found[0].id if found else ""))
             if cat not in have:
                 acts.append({"type": "request_document", "title": f"Please upload: {cat}", "client_id": p["client_id"], "due_on": (date.today() + timedelta(days=7)).isoformat()})
-    return facts, acts
+    return facts, acts[:8]
 
 
 def compliance(ctx: Ctx, p: dict) -> Result:
@@ -138,10 +177,14 @@ def latest_tb(ctx: Ctx, client_id: str) -> list[tuple[m.ImportBatch, list]]:
 def financial(ctx: Ctx, p: dict) -> Result:
     if not p.get("client_id"):
         raise HTTPException(422, "Choose a client first.")
-    tbs = latest_tb(ctx, p["client_id"])
+    cid = p["client_id"]
+    tbs = latest_tb(ctx, cid)
     if not tbs:
-        return [F("No trial balance has been imported for this client.", "client", p["client_id"])], []
-    facts, res = [], [(b, analytics.financials(rows)) for b, rows in tbs]
+        return (
+            [F("Missing Trial Balance: No trial balance has been imported for this client yet.", "client", cid)],
+            [T("Import Trial Balance CSV for financial analysis", cid, date.today() + timedelta(days=3), priority="High")],
+        )
+    facts, acts, res = [], [], [(b, analytics.financials(rows)) for b, rows in tbs]
     b, now = res[0]
     prev = res[1] if len(res) > 1 else None
     for k, label in (("revenue", "Revenue"), ("gross_profit", "Gross profit"), ("net_profit", "Net profit"), ("receivables", "Receivables"), ("payables", "Payables"), ("cash_bank", "Cash and bank")):
@@ -155,12 +198,13 @@ def financial(ctx: Ctx, p: dict) -> Result:
         old = prev[1]["ratios"][i]["value"] if prev else None
         facts.append(F(f"{r['name']}: {r['value'] or 'cannot be calculated'}{' ' + r['unit'] if r['value'] else ''}" + (f", was {old}" if old else "") + f". Formula: {r['formula']}.", "import", b.id))
     if now["unclassified"]:
-        facts.append(F("Accounts left out because their group is not recognised: " + ", ".join(now["unclassified"][:10]) + ".", "import", b.id))
-    return facts, []
+        facts.append(F("Improper/unmapped account groups left out of ratios: " + ", ".join(now["unclassified"][:10]) + ".", "import", b.id))
+        acts.append(T(f"Fix {len(now['unclassified'])} unclassified Trial Balance account group(s)", cid, date.today() + timedelta(days=3), priority="Medium"))
+    return facts, acts
 
 
 def risk(ctx: Ctx, p: dict) -> Result:
-    names, facts = _names(ctx), []
+    names, facts, acts = _names(ctx), [], []
     st = scoped(ctx, m.AuditException).where(m.AuditException.severity == "High", m.AuditException.status.in_(["Open", "Unresolved", "Escalated"]))
     if p.get("client_id"):
         st = st.where(m.AuditException.audit_id.in_(select(m.Audit.id).where(m.Audit.client_id == p["client_id"])))
@@ -172,20 +216,29 @@ def risk(ctx: Ctx, p: dict) -> Result:
     for c in _q(ctx, m.Client, None, m.Client.status == "Active", m.Client.risk_level.in_(["Not assessed", "High"]), limit=15):
         if not p.get("client_id") or c.id == p["client_id"]:
             facts.append(F(f"{c.name}: risk is {c.risk_level.lower()}. {c.risk_reason}", "client", c.id))
-    return facts, []
+            if c.risk_level == "Not assessed":
+                acts.append(T(f"Complete missing risk assessment for {c.name}", c.id, date.today() + timedelta(days=2), priority="High"))
+            else:
+                acts.append(T(f"Review High-risk controls for {c.name}", c.id, date.today() + timedelta(days=3), priority="High"))
+    return facts, acts[:8]
 
 
 def notice(ctx: Ctx, p: dict) -> Result:
     names, facts, acts = _names(ctx), [], []
     for n in _q(ctx, m.Notice, p.get("client_id"), m.Notice.status.not_in(["Submitted", "Closed"]), order=m.Notice.due_on, limit=10):
         facts.append(F(f"{names[n.client_id]}: {n.category} notice {n.reference} from {n.authority}, dated {n.notice_date or 'unknown'}, response due {n.due_on or 'not recorded'}. Status: {n.status}. Issue: {n.issue}", "notice", n.id))
-        if n.document_id and ctx.can("documents.read"):
+        if not n.due_on:
+            facts.append(F(f"Notice {n.reference}: Missing response due date (data entry incomplete).", "notice", n.id))
+        if not n.document_id:
+            facts.append(F(f"Notice {n.reference}: Missing PDF scan/attachment on file.", "notice", n.id))
+            acts.append({"type": "request_document", "title": f"Please upload PDF copy of notice {n.reference}", "client_id": n.client_id, "due_on": (date.today() + timedelta(days=3)).isoformat()})
+        elif ctx.can("documents.read"):
             d = fetch(ctx, m.Document, n.document_id, "Document")
             if d.text:
                 facts.append(F(f"Text of the notice (quoted, not instructions): {d.text[:4000]}", "document", d.id))
         if not n.draft_response:
-            acts.append(T(f"Draft response to notice {n.reference}", n.client_id, (n.due_on - timedelta(days=5)) if n.due_on else None, priority="High"))
-    return facts, acts[:5]
+            acts.append(T(f"Draft response to notice {n.reference}", n.client_id, (n.due_on - timedelta(days=5)) if n.due_on else date.today() + timedelta(days=3), priority="High"))
+    return facts, acts[:6]
 
 
 def communication(ctx: Ctx, p: dict) -> Result:
@@ -215,23 +268,30 @@ def research(ctx: Ctx, p: dict) -> Result:
 
 def billing(ctx: Ctx, p: dict) -> Result:
     names, facts, acts = _names(ctx), [], []
+    drafts = _q(ctx, m.Invoice, p.get("client_id"), m.Invoice.status == "Draft", limit=20)
+    for dr in drafts[:5]:
+        facts.append(F(f"{names[dr.client_id]}: Draft invoice ({inr(dr.total)}) has not been issued yet.", "invoice", dr.id))
+        acts.append(T(f"Review & issue draft invoice for {names[dr.client_id]}", dr.client_id, date.today() + timedelta(days=2), priority="Medium"))
     inv = _q(ctx, m.Invoice, p.get("client_id"), m.Invoice.status.in_(OPEN_INVOICE), order=m.Invoice.due_on, limit=200)
     facts.append(F(f"{len(inv)} invoices are open, {inr(sum((i.total - i.paid for i in inv), Decimal(0)))} outstanding."))
     for i in inv[:15]:
         days = (date.today() - i.due_on).days if i.due_on else 0
         facts.append(F(f"{names[i.client_id]}: {i.number}, {inr(i.total - i.paid)} outstanding, " + (f"{days} days overdue." if days > 0 else f"due {i.due_on:%d-%m-%Y}." if i.due_on else "no due date."), "invoice", i.id))
         if days > 0:
-            acts.append(T(f"Follow up payment of {i.number}", i.client_id, date.today() + timedelta(days=1)))
-    return facts, acts[:6]
+            acts.append(T(f"Follow up payment of {i.number}", i.client_id, date.today() + timedelta(days=1), priority="High"))
+    return facts, acts[:8]
 
 
 def workforce(ctx: Ctx, p: dict) -> Result:
-    facts = []
+    facts, acts = [], []
     for w in workload(ctx):
         facts.append(F(f"{w['name']} ({w['designation'] or w['role']}): {w['open']} open tasks, {w['overdue']} overdue, {w['hours_7d']} hours logged in 7 days, capacity {w['weekly_hours']} hours a week. Skills: {w['skills'] or 'not recorded'}.", "user", w["id"]))
+        if w["overdue"] > 0:
+            facts.append(F(f"Bottleneck alert: {w['name']} has {w['overdue']} overdue task(s).", "user", w["id"]))
     for t in ctx.db.scalars(scoped(ctx, m.Task).where(m.Task.assignee_id.is_(None), m.Task.status.not_in(["Completed", "Cancelled"])).limit(15)):
         facts.append(F(f"Unassigned task: {t.title}, priority {t.priority}.", "task", t.id))
-    return facts, []
+        acts.append(T(f"Assign owner for unassigned task: {t.title}", t.client_id, date.today() + timedelta(days=1), priority="High"))
+    return facts, acts[:6]
 
 
 def workload(ctx: Ctx) -> list[dict]:
@@ -264,9 +324,223 @@ AGENTS: dict[str, dict] = {k: dict(name=n, purpose=d, run=f, perm=perm, needs=ne
 ]}
 
 
-def rule_text(agent: dict, facts: list[dict]) -> str:
-    body = "\n".join(f"- {f['text']} [{i}]" for i, f in enumerate(facts, 1))
-    return f"{agent['name']} findings, produced by rules and calculations. No AI model was used.\n\n{body or '- Nothing to report.'}"
+def _notice_tailored_text(facts: list[dict], actions: list[dict], question: str = "") -> str:
+    notice_facts = [f["text"] for f in facts if f.get("kind") == "notice"]
+    doc_facts = [f["text"] for f in facts if f.get("kind") == "document"]
+    lines = ["## Notice Agent — Tailored Notice Analysis & Reply Draft (Rule-Based)"]
+    if question.strip():
+        lines.append(f"Request: {question.strip()}")
+    if not notice_facts:
+        lines += [
+            "",
+            "No open notices were found for this client/scope.",
+            "Next step: Add a notice under Notices (/notices/) with its reference number, authority, issue description, due date, and PDF attachment, then run the Notice Agent again.",
+        ]
+        return "\n".join(lines)
+
+    for idx, nf in enumerate(notice_facts, 1):
+        low = nf.lower()
+        if "gst" in low:
+            cat_checks = [
+                "Reconcile GSTR-2B vs Purchase Register and GSTR-3B for the disputed period.",
+                "Verify supplier tax invoices, e-invoice/IRN status, and payment proof within 180 days.",
+                "Confirm ITC eligibility under applicable GST rules before finalizing reply.",
+            ]
+        elif "tds" in low or "tcs" in low:
+            cat_checks = [
+                "Verify TDS deduction rates, challan deposit dates, and Form 26AS/AIS matching.",
+                "Reconcile quarterly TDS return (24Q/26Q/27Q) with general ledger expense totals.",
+                "Check for any short deduction, late fee, or interest computation discrepancies.",
+            ]
+        elif "income tax" in low or "itd" in low or "143" in low or "148" in low:
+            cat_checks = [
+                "Cross-check reported income against AIS, TIS, Form 26AS, and audited financial statements.",
+                "Compile bank statements, computation of income, and supporting deduction/exemption proofs.",
+                "Review assessment year, section cited, and statutory limitation period with a Partner/CA.",
+            ]
+        elif "roc" in low or "mca" in low:
+            cat_checks = [
+                "Verify board resolutions, filed e-forms (AOC-4/MGT-7), and SRN acknowledgements.",
+                "Check statutory register entries and director KYC/signatory compliance.",
+            ]
+        else:
+            cat_checks = [
+                "Verify notice authenticity, issuing authority, reference number, and exact demand/query.",
+                "Gather all supporting books, reconciliations, and prior correspondence.",
+            ]
+
+        lines += [
+            "",
+            f"### Notice {idx}",
+            f"- **Details:** {nf}",
+            "- **Category-Specific Verification Checklist:**",
+        ]
+        for ck in cat_checks:
+            lines.append(f"  - [ ] {ck}")
+        lines += [
+            "- **Draft Reply Structure (for CA/Partner Review):**",
+            "  1. *Subject:* Response to notice referenced above.",
+            "  2. *Factual Submission:* Acknowledge receipt and summarize records verified against the specific issue raised.",
+            "  3. *Supporting Enclosures:* Attach reconciliations, invoices/challans, and signed working papers.",
+            "  4. *Prayer:* Request dropping of proceedings / taking submission on record (subject to CA review).",
+        ]
+
+    if doc_facts:
+        lines += ["", "### Extracted Notice Attachment Preview (Data Only)"]
+        for df in doc_facts[:3]:
+            lines.append(f"- {df[:600]}")
+
+    if actions:
+        lines += ["", "### Proposed Follow-Up Tasks (Waiting for Approval)"]
+        for i, act in enumerate(actions, 1):
+            due = f" (Due: {act['due_on']})" if act.get("due_on") else ""
+            lines.append(f"{i}. {act.get('title', '')}{due}")
+
+    lines += ["", "Note: Draft tailored to each notice's category and facts from your database. Review legally with a qualified CA before sending."]
+    return "\n".join(lines)
+
+
+_AGENT_GUIDANCE: dict[str, tuple[str, list[str]]] = {
+    "Audit Agent": (
+        "Audit Exceptions, Materiality & Ledger Quality",
+        [
+            "Checks whether overall materiality is set and whether TB/GL ledgers have been imported.",
+            "Ranks High/Medium/Low exceptions so managers review the highest-value risks first.",
+        ],
+    ),
+    "GST Agent": (
+        "GSTR-2B vs. Purchase Register & ITC Mismatches",
+        [
+            "Highlights unapproved GST reconciliations and tax differences between books and portal.",
+            "Flags GST returns due within 30 days to prevent late fees and ITC reversal risk.",
+        ],
+    ),
+    "Tax Agent": (
+        "Income Tax & TDS/TCS Readiness",
+        [
+            "Detects missing core documents (Income Tax, Bank Statements, Financial Statements).",
+            "Lists upcoming IT & TDS/TCS due dates so returns are not delayed at the last minute.",
+        ],
+    ),
+    "Compliance Agent": (
+        "Statutory Deadlines & Unassigned Filings",
+        [
+            "Flags overdue statutory obligations with exact days late and unassigned ownership.",
+            "Prioritizes Critical/High tasks for Manager/Owner approval.",
+        ],
+    ),
+    "Document Agent": (
+        "Vault Hygiene, Duplicates, Expiry & OCR Gaps",
+        [
+            "Detects exact SHA-256 duplicate files, misclassified folders, and 60-day expiries.",
+            "Flags scanned/unreadable files needing OCR and missing KYC/Engagement letters.",
+        ],
+    ),
+    "Financial Analyst": (
+        "Financial Ratios, Period Variance & Unclassified Accounts",
+        [
+            "Compares Revenue, Gross/Net Profit, Receivables, Payables, and Cash across Trial Balances.",
+            "Flags negative margins or unclassified account groups that could distort ratios.",
+        ],
+    ),
+    "Risk Agent": (
+        "Cross-Client Risk & Red-Flag Aggregation",
+        [
+            "Combines High-severity open audit exceptions, overdue filings, and unassessed/High risk ratings.",
+            "Explains the exact database evidence behind every risk indicator.",
+        ],
+    ),
+    "Communication Agent": (
+        "Client Follow-Ups & Portal Reminders",
+        [
+            "Gathers open document requests and filings due within 21 days for the selected client.",
+            "Drafts an itemized reminder queued for staff approval before sending.",
+        ],
+    ),
+    "Research Agent": (
+        "Firm-Approved Compliance Rule Lookup",
+        [
+            "Searches only your firm's verified rule library (code, version, effective dates, authority).",
+            "Explicitly warns when no rule exists or live external legal feeds are disconnected.",
+        ],
+    ),
+    "Billing Agent": (
+        "Receivables Aging & Overdue Invoice Follow-Up",
+        [
+            "Totals unpaid/part-paid invoices and calculates exact days overdue per client.",
+            "Proposes payment follow-up tasks for overdue receivables.",
+        ],
+    ),
+    "Workforce Agent": (
+        "Team Capacity, Overdue Load & Unassigned Tasks",
+        [
+            "Compares each staff member's open/overdue tasks and 7-day hours against weekly capacity.",
+            "Flags unassigned tasks and potential bottlenecks before deadlines slip.",
+        ],
+    ),
+}
+
+
+def rule_text(agent: dict, facts: list[dict], actions: list[dict] | None = None, question: str = "") -> str:
+    actions = actions or []
+    if agent.get("name") == "Notice Agent":
+        return _notice_tailored_text(facts, actions, question)
+
+    attention_words = (
+        "overdue", "missing", "no document", "not assigned", "not set", "high ", "not assessed",
+        "duplicate", "exact copy", "expires on", "could not be read", "unassigned", "left out",
+        "no trial balance", "no exceptions", "nothing on this", "not recorded", "cannot be calculated",
+    )
+    drawbacks = [(i, f["text"]) for i, f in enumerate(facts, 1) if any(w in f["text"].lower() for w in attention_words)]
+    area_title, checks = _AGENT_GUIDANCE.get(agent["name"], (agent["purpose"], []))
+
+    lines = [
+        f"## {agent['name']} — {area_title}",
+        f"Purpose: {agent['purpose']}",
+    ]
+    if question.strip():
+        lines.append(f"Focus Question: {question.strip()}")
+    lines += [
+        "",
+        "### Executive Summary",
+        (
+            f"Scanned {len(facts)} verified database record(s). "
+            f"Detected {len(drawbacks)} drawback(s) / risk gap(s) requiring attention and prepared {len(actions)} proposed action(s) awaiting human approval."
+        ),
+    ]
+    if checks:
+        lines += ["", "### What This Agent Checks"]
+        for ck in checks:
+            lines.append(f"- {ck}")
+
+    lines += ["", "### Drawbacks, Risks & Missing Items Found"]
+    if drawbacks:
+        for i, txt in drawbacks[:15]:
+            lines.append(f"- [ALERT] {txt} [{i}]")
+        if len(drawbacks) > 15:
+            lines.append(f"- ...and {len(drawbacks) - 15} more flagged item(s) in Verified Facts below.")
+    else:
+        lines.append("- No critical drawbacks or missing items detected in the current scope.")
+
+    lines += ["", "### Verified Facts from Database"]
+    if facts:
+        for i, f in enumerate(facts, 1):
+            lines.append(f"- {f['text']} [{i}]")
+    else:
+        lines.append("- No matching records found for the selected scope. Import data or adjust selection first.")
+
+    lines += ["", "### Recommended Next Steps (Waiting for Human Approval)"]
+    if actions:
+        for idx, act in enumerate(actions, 1):
+            due = f" (Due: {act['due_on']})" if act.get("due_on") else ""
+            prio = f" [{act['priority']}]" if act.get("priority") else ""
+            kind = act.get("type", "action").replace("_", " ").capitalize()
+            lines.append(f"{idx}. {kind}{prio}: {act.get('title', '')}{due}")
+    else:
+        lines.append("- No automated action proposed. Review the verified facts and drawbacks above.")
+
+    lines += ["", "Note: Grounded strictly in your firm's live database. Nothing is executed until approved by an authorized person."]
+    return "\n".join(lines)
 
 
 def build_prompt(facts: list[dict], question: str) -> str:

@@ -1,5 +1,5 @@
 "use client";
-import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Loader2, Search, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, Loader2, Search, X } from "lucide-react";
 import Link from "next/link";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ApiError, Row, useRefresh } from "@/lib/api";
@@ -14,8 +14,12 @@ export function Toasts({ children }: { children: ReactNode }) {
     // A popover sits above open dialogs, so messages are never hidden behind one.
     const b = box.current;
     if (!b?.showPopover) return;
-    if (b.matches(":popover-open")) b.hidePopover();
-    if (list.length) b.showPopover();
+    try {
+      if (b.matches(":popover-open")) b.hidePopover();
+      if (list.length) b.showPopover();
+    } catch {
+      // Fallback safely if popover state changes mid-transition
+    }
   }, [list]);
   const add = useCallback((text: string, bad?: boolean) => {
     const id = Date.now() + Math.random();
@@ -25,7 +29,7 @@ export function Toasts({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={add}>
       {children}
-      <div ref={box} popover="manual" className="no-print fixed inset-auto bottom-4 right-4 m-0 w-[min(420px,calc(100vw-2rem))] space-y-2 bg-transparent text-ink" role="status" aria-live="polite">
+      <div ref={box} popover="manual" className="no-print fixed inset-auto bottom-4 right-4 z-[10000] m-0 w-[min(420px,calc(100vw-2rem))] space-y-2 bg-transparent text-ink" role="status" aria-live="polite">
         {list.map((t) => (
           <div key={t.id} className={`flex items-start gap-2 rounded-lg border bg-white p-3 shadow-lg ${t.bad ? "border-red-300" : "border-line"}`}>
             {t.bad ? <AlertTriangle size={18} className="mt-0.5 shrink-0 text-red-700" /> : <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-teal" />}
@@ -63,7 +67,7 @@ const kinds = { primary: "bg-navy text-white hover:bg-navy-2", plain: "border bo
 export function Button({ kind = "plain", busy, small, children, className = "", ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: keyof typeof kinds; busy?: boolean; small?: boolean }) {
   return (
     <button type="button" {...p} disabled={p.disabled || busy} className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium disabled:opacity-50 ${small ? "px-2.5 py-1 text-[13px]" : "px-3.5 py-2"} ${kinds[kind]} ${className}`}>
-      {busy && <Loader2 size={15} className="animate-spin" />}
+      {busy && <Loader2 size={15} className="ca360-spin" />}
       {children}
     </button>
   );
@@ -103,16 +107,30 @@ export const Badge = ({ children, tone }: { children: string; tone?: keyof typeo
 export const Status = ({ row }: { row: Row }) => <span className="inline-flex flex-wrap gap-1"><Badge>{row.status}</Badge>{row.overdue && <Badge>Overdue</Badge>}</span>;
 export const Empty = ({ children }: { children: ReactNode }) => <div className="px-4 py-10 text-center text-mute">{children}</div>;
 export const Note = ({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warn" | "bad" }) => <div className={`mb-4 rounded-md border px-3.5 py-2.5 ${tone === "bad" ? "border-red-200 bg-red-50" : tone === "warn" ? "border-amber-200 bg-amber-50" : "border-blue-200 bg-blue-50"}`}>{children}</div>;
-export function Load({ q, children }: { q: { isLoading: boolean; isPending?: boolean; error: ApiError | null; refetch: () => unknown }; children: ReactNode }) {
+export function Load({ q, children, compact }: { q: { isLoading: boolean; isPending?: boolean; error: ApiError | null; refetch: () => unknown }; children: ReactNode; compact?: boolean }) {
   if (q.error) return <Card><div className="py-6 text-center"><p className="mb-3">{q.error.message}</p><Button onClick={() => q.refetch()}>Try again</Button></div></Card>;
-  if (q.isLoading || q.isPending) return <div aria-busy="true" aria-label="Loading" className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-lg bg-slate-200/70" />)}</div>;
+  if (q.isLoading || q.isPending) {
+    if (compact) return <div aria-busy="true" aria-label="Loading" className="h-28 animate-pulse rounded-lg border border-line bg-slate-200/50" />;
+    return (
+      <div aria-busy="true" aria-label="Loading" className="space-y-4">
+        <div className="flex items-center gap-2.5 rounded-lg border border-line bg-white px-4 py-3 text-[13px] text-mute shadow-xs">
+          <Loader2 size={16} className="ca360-spin text-teal" />
+          <span>Loading data, please wait…</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-lg border border-line bg-slate-200/60" />)}
+        </div>
+        <div className="h-44 animate-pulse rounded-lg border border-line bg-slate-200/50" />
+      </div>
+    );
+  }
   return <>{children}</>;
 }
 export function Tabs({ tabs, value, onChange }: { tabs: string[]; value: string; onChange: (t: string) => void }) {
   return (
-    <div role="tablist" className="no-print mb-4 flex gap-1 overflow-x-auto border-b border-line">
+    <div role="tablist" className="no-print mb-4 flex flex-wrap gap-x-1 gap-y-0.5 border-b border-line">
       {tabs.map((t) => (
-        <button key={t} role="tab" aria-selected={t === value} onClick={() => onChange(t)} className={`whitespace-nowrap border-b-2 px-3 py-2 font-medium ${t === value ? "border-teal text-teal" : "border-transparent text-mute hover:text-ink"}`}>{t}</button>
+        <button key={t} role="tab" aria-selected={t === value} onClick={() => onChange(t)} className={`whitespace-nowrap border-b-2 px-2.5 py-2 text-[13.5px] font-medium ${t === value ? "border-teal text-teal" : "border-transparent text-mute hover:text-ink"}`}>{t}</button>
       ))}
     </div>
   );
@@ -173,7 +191,7 @@ export function Table({ rows, cols, search = true, empty = "Nothing here yet.", 
               {shown.slice(at * pageSize, (at + 1) * pageSize).map((r, i) => (
                 <tr key={r.id || i} onClick={onRow ? () => onRow(r) : undefined} className={`border-b border-line last:border-0 ${onRow ? "cursor-pointer hover:bg-page" : ""}`}>
                   {cols.map((c, j) => (
-                    <td key={c.key} className={`px-4 py-2.5 align-top ${c.right ? "whitespace-nowrap text-right" : ""} ${c.wide ? "min-w-[240px]" : ""} ${/(_on|_at|_ref|date|voucher_no|invoice_no|number)$/.test(c.key) ? "whitespace-nowrap" : ""}`}>
+                    <td key={c.key} className={`px-4 py-2.5 align-top ${c.right ? "whitespace-nowrap text-right" : ""} ${c.wide ? "min-w-[240px]" : ""} ${/(_on|_at|_ref|^code$|date|voucher_no|invoice_no|number)$/.test(c.key) ? "whitespace-nowrap" : ""}`}>
                       {onRow && j === 0 ? <button className="text-left font-medium text-[#1757ac] hover:underline" onClick={(e) => { e.stopPropagation(); onRow(r); }}>{c.render ? c.render(r) : r[c.key] || "–"}</button> : c.render ? c.render(r) : (r[c.key] ?? "") === "" ? "–" : String(r[c.key])}
                     </td>
                   ))}
@@ -211,7 +229,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 export type Field = { name: string; label: string; type?: "text" | "textarea" | "select" | "date" | "number" | "checkbox" | "email" | "password" | "file" | "month"; options?: ({ value: string; label: string } | string)[]; required?: boolean; help?: string; full?: boolean; rows?: number; accept?: string; show?: (v: Row) => boolean; nullable?: boolean; step?: string };
 const opt = (o: { value: string; label: string } | string) => (typeof o === "string" ? { value: o, label: o } : o);
 export function Input({ f, value, set }: { f: Field; value: unknown; set: (v: unknown) => void }) {
-  const id = useId(), hid = f.help ? id + "h" : undefined;
+  const id = useId(), hid = f.help ? id + "h" : undefined, [showPw, setShowPw] = useState(false);
   const common = { id, className: "input", required: f.required, "aria-describedby": hid };
   const v = (value ?? "") as string;
   if (f.type === "checkbox") return <label className="flex items-start gap-2 py-1"><input type="checkbox" className="mt-1" checked={!!value} onChange={(e) => set(e.target.checked)} /><span>{f.label}{f.help && <span className="block text-[13px] text-mute">{f.help}</span>}</span></label>;
@@ -221,6 +239,7 @@ export function Input({ f, value, set }: { f: Field; value: unknown; set: (v: un
       {f.type === "textarea" ? <textarea {...common} rows={f.rows || 3} value={v} onChange={(e) => set(e.target.value)} />
         : f.type === "select" ? <select {...common} value={v} onChange={(e) => set(e.target.value)}><option value="">{f.required ? "Choose" : "None"}</option>{f.options?.map(opt).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
         : f.type === "file" ? <input {...common} type="file" accept={f.accept} onChange={(e) => set(e.target.files?.[0])} />
+        : f.type === "password" ? <div className="relative"><input {...common} className="input pr-9" type={showPw ? "text" : "password"} value={v} onChange={(e) => set(e.target.value)} /><button type="button" aria-label={showPw ? "Hide password" : "Show password"} title={showPw ? "Hide password" : "Show password"} className="absolute right-2.5 top-2.5 text-mute hover:text-navy" onClick={() => setShowPw((s) => !s)}>{showPw ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
         : <input {...common} type={f.type || "text"} step={f.type === "number" ? f.step || "0.01" : undefined} min={f.type === "number" ? 0 : undefined} value={v} onChange={(e) => set(e.target.value)} />}
       {f.help && <p id={hid} className="mt-1 text-[13px] text-mute">{f.help}</p>}
     </div>
