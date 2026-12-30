@@ -239,6 +239,10 @@ class Engagement(Owned, Base):
     target_on: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = s(20, "Draft", index=True)
     status_reason: Mapped[str] = s(400)
+    letter_doc_id: Mapped[str | None] = fk("documents")
+    client_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
+    client_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    client_confirmed_by: Mapped[str] = s(120)
 
 
 # ---------------------------------------------------------------- audit studio

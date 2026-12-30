@@ -13,6 +13,11 @@ services:
         generateValue: true
       - key: COOKIE_SECURE
         value: "true"
+      # Set DATABASE_URL (e.g. Supabase PostgreSQL) & ENCRYPTION_KEY in Render Dashboard so data persists across redeploys
+      - key: DATABASE_URL
+        sync: false
+      - key: ENCRYPTION_KEY
+        sync: false
       # Set APP_ENV=production, DEMO_MODE=false, ADMIN_EMAIL and ADMIN_PASSWORD for real client data.
       - key: APP_ENV
         value: staging
