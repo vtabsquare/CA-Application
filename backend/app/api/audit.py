@@ -298,7 +298,7 @@ def import_from_doc(did: str, kind: ImportKind = Form(), client_id: str = Form()
     doc = fetch(ctx, m.Document, did, "Document")
     if doc.client_id != c.id:
         raise HTTPException(422, "That document belongs to a different client.")
-    data = files.read_bytes(doc.file_key)
+    data = files.read_bytes(doc.storage_key)
     return _save_import(ctx, c, kind, period, audit_id, doc.name, data, mapping, accept_errors)
 
 
