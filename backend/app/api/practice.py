@@ -401,6 +401,53 @@ def eng_status(eid: str, d: StatusIn, ctx: Ctx = Depends(need("engagements.write
     return out(e)
 
 
+@r.post("/engagements/{eid}/letter", tags=["engagements"])
+def eng_letter_upload(eid: str, file: UploadFile = File(), ctx: Ctx = Depends(need("engagements.write"))):
+    e = fetch(ctx, m.Engagement, eid, "Engagement")
+    name, data = files.read_upload(file, {".pdf", ".docx", ".doc", ".png", ".jpg", ".jpeg"})
+    key, sha = files.save(ctx.tenant.id, data)
+    doc = m.Document(client_id=e.client_id, name=name, category="Engagement letter", file_key=key, size=len(data), sha256=sha, uploaded_by=ctx.user.id)
+    ctx.db.add(doc)
+    ctx.db.flush()
+    e.letter_doc_id = doc.id
+    e.client_confirmed = False
+    e.client_confirmed_at = None
+    e.client_confirmed_by = ""
+    tell_client(ctx, e.client_id, f"Engagement letter uploaded for {e.ref}", "/portal/")
+    log(ctx, "engagement.letter_uploaded", e, f"{e.ref}: {name}")
+    ctx.db.commit()
+    return out(e, letter_name=name)
+
+
+@r.get("/portal/engagements", tags=["portal"])
+def portal_engagements(ctx: Ctx = Depends(need("portal.use"))):
+    cid = ctx.user.client_id
+    if not cid:
+        raise HTTPException(403, "Portal access is only for client accounts.")
+    rows = ctx.db.scalars(scoped(ctx, m.Engagement).where(m.Engagement.client_id == cid).order_by(m.Engagement.created_at.desc())).all()
+    return {"items": [out(e) for e in rows]}
+
+
+@r.post("/portal/engagements/{eid}/confirm", tags=["portal"])
+def portal_eng_confirm(eid: str, ctx: Ctx = Depends(need("portal.use"))):
+    cid = ctx.user.client_id
+    if not cid:
+        raise HTTPException(403, "Portal access is only for client accounts.")
+    e = fetch(ctx, m.Engagement, eid, "Engagement")
+    if e.client_id != cid:
+        raise HTTPException(403, "Not your engagement.")
+    e.client_confirmed = True
+    e.client_confirmed_at = now()
+    e.client_confirmed_by = ctx.user.name
+    if e.partner_id:
+        notify(ctx, e.partner_id, f"Client confirmed engagement {e.ref}", "/engagements/")
+    if e.manager_id and e.manager_id != e.partner_id:
+        notify(ctx, e.manager_id, f"Client confirmed engagement {e.ref}", "/engagements/")
+    log(ctx, "engagement.client_confirmed", e, f"{e.ref} confirmed by {ctx.user.name}")
+    ctx.db.commit()
+    return out(e)
+
+
 # ------------------------------------------------------------ tasks
 class TaskIn(BaseModel):
     title: str = Field(min_length=2, max_length=300)
