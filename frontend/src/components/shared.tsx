@@ -129,11 +129,18 @@ const LABEL: Record<string, string> = { account: "Account", group: "Group", debi
 export const IMPORT_NAME: Record<string, string> = { tb: "Trial balance", gl: "General ledger", purchase: "Purchase register", gstr2b: "GSTR-2B" };
 export function ImportModal({ kind, client, period, audit, onClose }: { kind: string; client: string; period: string; audit?: string; onClose: () => void }) {
   const [file, setFile] = useState<File>(), [p, setP] = useState<Row>(), [map, setMap] = useState<Record<string, string>>({}), [ok, setOk] = useState(false), { act, busy } = useAct();
+  const docs = useApi(`/documents?client_id=${client}`);
+  const clientDocs = (docs.data?.items || []).filter((d: Row) => /\.(csv|xlsx|json)$/i.test(d.name || ""));
   const form = (f: File, m?: Record<string, string>, extra: Row = {}) => { const d = new FormData(); d.append("file", f); d.append("kind", kind); if (m) d.append("mapping", JSON.stringify(m)); for (const [k, v] of Object.entries(extra)) if (v) d.append(k, String(v)); return d; };
   const look = (f: File, m?: Record<string, string>) => act(async () => { const r = await api("/imports/preview", "POST", form(f, m)); setP(r); setMap(r.mapping); });
   const run = async () => { const r = await act(() => api("/imports", "POST", form(file!, map, { client_id: client, period, audit_id: audit, accept_errors: ok })), (x) => `Imported ${x.rows_ok} rows.`); if (r) onClose(); };
+  const runFromDoc = async (did: string) => { const d = new FormData(); d.append("kind", kind); d.append("client_id", client); d.append("period", period); if (audit) d.append("audit_id", audit); d.append("accept_errors", "true"); const r = await act(() => api(`/imports/from-document/${did}`, "POST", d), (x) => `Imported ${x.rows_ok} rows from client document.`); if (r) onClose(); };
   return (
     <Modal title={`Import ${IMPORT_NAME[kind]}, ${period}`} onClose={onClose} wide>
+      {clientDocs.length > 0 && <div className="mb-4 rounded-lg border border-teal-200 bg-teal-50/70 p-3">
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-teal-800">Use document uploaded by client</div>
+        <div className="space-y-1.5">{clientDocs.map((d: Row) => <div key={d.id} className="flex items-center justify-between gap-2 rounded bg-white px-3 py-1.5 text-sm border border-teal-100"><span className="truncate font-medium">{d.name}</span><Button small kind="primary" busy={busy} onClick={() => runFromDoc(d.id)}>Import this file</Button></div>)}</div>
+      </div>}
       <Input f={{ name: "f", label: "File", type: "file", accept: ".csv,.xlsx,.json", help: "CSV, Excel (.xlsx) or JSON. From Tally, export to Excel first. A newer file replaces the one in use for the same period; the old one is kept in the history." }} value="" set={(x) => { const f = x as File; setP(undefined); setOk(false); setFile(f); if (f) look(f); }} />
       {busy && !p && <p className="mt-4 text-mute">Reading the file…</p>}
       {p && <>

@@ -250,10 +250,7 @@ def import_preview(file: UploadFile = File(), kind: ImportKind = Form(), mapping
             "duplicates": p["duplicates"], "errors": p["bad"][:50], "totals": p["totals"], "sample": [{k: jsonable(v) for k, v in g.items() if not k.startswith("_")} for g in p["good"][:8]]}
 
 
-@r.post("/imports", tags=["imports"])
-def import_run(file: UploadFile = File(), kind: ImportKind = Form(), client_id: str = Form(), period: str = Form(max_length=12), audit_id: str = Form(""), mapping: str = Form(""), accept_errors: bool = Form(False),
-               ctx: Ctx = Depends(need("accounting.import", "gst.write"))):
-    c = fetch(ctx, m.Client, client_id, "Client")
+def _save_import(ctx: Ctx, c: m.Client, kind: ImportKind, period: str, audit_id: str, name: str, data: bytes, mapping: str = "", accept_errors: bool = False):
     if kind in ("tb", "gl"):
         ctx.need("accounting.import")
         fy_range(period)
@@ -265,7 +262,6 @@ def import_run(file: UploadFile = File(), kind: ImportKind = Form(), client_id: 
     if audit_id:
         if _audit(ctx, audit_id, True).client_id != c.id:
             raise HTTPException(422, "That audit belongs to a different client.")
-    name, data = files.read_upload(file, IMPORT_EXT)
     p = imports.parse(kind, name, data, _mapping(mapping))
     if p["missing"]:
         raise HTTPException(422, "Choose a column for: " + ", ".join(p["missing"]))
@@ -285,6 +281,25 @@ def import_run(file: UploadFile = File(), kind: ImportKind = Form(), client_id: 
     log(ctx, "import.completed", b, f"{name}: {b.rows_ok} rows, {b.rows_bad} rejected")
     ctx.db.commit()
     return out(b, duplicates=p["duplicates"])
+
+
+@r.post("/imports", tags=["imports"])
+def import_run(file: UploadFile = File(), kind: ImportKind = Form(), client_id: str = Form(), period: str = Form(max_length=12), audit_id: str = Form(""), mapping: str = Form(""), accept_errors: bool = Form(False),
+               ctx: Ctx = Depends(need("accounting.import", "gst.write"))):
+    c = fetch(ctx, m.Client, client_id, "Client")
+    name, data = files.read_upload(file, IMPORT_EXT)
+    return _save_import(ctx, c, kind, period, audit_id, name, data, mapping, accept_errors)
+
+
+@r.post("/imports/from-document/{did}", tags=["imports"])
+def import_from_doc(did: str, kind: ImportKind = Form(), client_id: str = Form(), period: str = Form(max_length=12), audit_id: str = Form(""), mapping: str = Form(""), accept_errors: bool = Form(True),
+                    ctx: Ctx = Depends(need("accounting.import", "gst.write"))):
+    c = fetch(ctx, m.Client, client_id, "Client")
+    doc = fetch(ctx, m.Document, did, "Document")
+    if doc.client_id != c.id:
+        raise HTTPException(422, "That document belongs to a different client.")
+    data = files.read_bytes(doc.file_key)
+    return _save_import(ctx, c, kind, period, audit_id, doc.name, data, mapping, accept_errors)
 
 
 @r.get("/imports", tags=["imports"])
