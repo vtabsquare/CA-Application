@@ -437,8 +437,9 @@ def portal_eng_confirm(eid: str, ctx: Ctx = Depends(need("portal.use"))):
     e = fetch(ctx, m.Engagement, eid, "Engagement")
     if e.client_id != cid:
         raise HTTPException(403, "Not your engagement.")
+    from datetime import datetime, timezone
     e.client_confirmed = True
-    e.client_confirmed_at = now()
+    e.client_confirmed_at = datetime.now(timezone.utc)
     e.client_confirmed_by = ctx.user.name
     if e.partner_id:
         notify(ctx, e.partner_id, f"Client confirmed engagement {e.ref}", "/engagements/")
