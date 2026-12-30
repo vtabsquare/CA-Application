@@ -406,7 +406,8 @@ def eng_letter_upload(eid: str, file: UploadFile = File(), ctx: Ctx = Depends(ne
     e = fetch(ctx, m.Engagement, eid, "Engagement")
     name, data = files.read_upload(file, {".pdf", ".docx", ".doc", ".png", ".jpg", ".jpeg"})
     key, sha = files.save(ctx.tenant.id, data)
-    doc = m.Document(client_id=e.client_id, engagement_id=e.id, group_id=m.uid(), name=name, category="Engagement letter", mime=file.content_type or "application/octet-stream", storage_key=key, size=len(data), sha256=sha)
+    import uuid
+    doc = m.Document(client_id=e.client_id, engagement_id=e.id, group_id=str(uuid.uuid4()), name=name, category="Engagement letter", mime=file.content_type or "application/octet-stream", storage_key=key, size=len(data), sha256=sha)
     ctx.db.add(doc)
     ctx.db.flush()
     e.letter_doc_id = doc.id
