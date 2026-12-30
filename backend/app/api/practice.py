@@ -422,7 +422,8 @@ def eng_letter_upload(eid: str, file: UploadFile = File(), ctx: Ctx = Depends(ne
 
 @r.get("/portal/engagements", tags=["portal"])
 def portal_engagements(ctx: Ctx = Depends(need("portal.use"))):
-    cid = ctx.user.client_id
+    cu = ctx.db.scalar(select(m.ClientUser).where(m.ClientUser.user_id == ctx.user.id))
+    cid = cu.client_id if cu else None
     if not cid:
         raise HTTPException(403, "Portal access is only for client accounts.")
     rows = ctx.db.scalars(scoped(ctx, m.Engagement).where(m.Engagement.client_id == cid).order_by(m.Engagement.created_at.desc())).all()
@@ -431,7 +432,8 @@ def portal_engagements(ctx: Ctx = Depends(need("portal.use"))):
 
 @r.post("/portal/engagements/{eid}/confirm", tags=["portal"])
 def portal_eng_confirm(eid: str, ctx: Ctx = Depends(need("portal.use"))):
-    cid = ctx.user.client_id
+    cu = ctx.db.scalar(select(m.ClientUser).where(m.ClientUser.user_id == ctx.user.id))
+    cid = cu.client_id if cu else None
     if not cid:
         raise HTTPException(403, "Portal access is only for client accounts.")
     e = fetch(ctx, m.Engagement, eid, "Engagement")
