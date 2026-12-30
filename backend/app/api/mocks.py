@@ -46,9 +46,7 @@ class MockPayIn(BaseModel):
     method: str = Field("UPI", max_length=30)
 
 
-@r.post("/invoices/{iid}/mock-pay")
-def mock_pay_invoice(iid: str, d: MockPayIn, ctx: Ctx = Depends(need("billing.write"))):
-    inv = fetch(ctx, m.Invoice, iid, "Invoice", lock=True)
+def _record_mock_pay(inv: m.Invoice, d: MockPayIn, ctx: Ctx, action: str) -> dict:
     if inv.status == "Draft":
         raise HTTPException(422, "Issue the invoice before recording an online payment.")
     balance = inv.total - inv.paid
@@ -70,7 +68,7 @@ def mock_pay_invoice(iid: str, d: MockPayIn, ctx: Ctx = Depends(need("billing.wr
     ctx.db.add(pm)
     inv.paid += pay_amt
     inv.status = "Paid" if inv.paid >= inv.total else "Part paid"
-    log(ctx, "billing.mock_payment", inv, f"[DEMO MOCK] Paid {pay_amt} via {d.method}, ref {ref}")
+    log(ctx, action, inv, f"[DEMO MOCK] Paid {pay_amt} via {d.method}, ref {ref}")
     ctx.db.commit()
     return {
         "mock": True,
@@ -80,6 +78,20 @@ def mock_pay_invoice(iid: str, d: MockPayIn, ctx: Ctx = Depends(need("billing.wr
         "balance": str(inv.total - inv.paid),
         "status": inv.status,
     }
+
+
+@r.post("/invoices/{iid}/mock-pay")
+def mock_pay_invoice(iid: str, d: MockPayIn, ctx: Ctx = Depends(need("billing.write"))):
+    inv = fetch(ctx, m.Invoice, iid, "Invoice", lock=True)
+    return _record_mock_pay(inv, d, ctx, "billing.mock_payment")
+
+
+@r.post("/client-portal/invoices/{iid}/mock-pay")
+def client_mock_pay_invoice(iid: str, d: MockPayIn, ctx: Ctx = Depends(need("portal.use"))):
+    inv = fetch(ctx, m.Invoice, iid, "Invoice", lock=True)
+    if inv.client_id not in (ctx.client_ids or []):
+        raise HTTPException(404, "Invoice not found.")
+    return _record_mock_pay(inv, d, ctx, "billing.client_mock_payment")
 
 
 @r.post("/obligations/{oid}/mock-file")
