@@ -149,7 +149,7 @@ def portal(ctx: Ctx = Depends(P)):
             "requests": [pick(x, "id", "title", "details", "due_on", "status") for x in q(m.DocumentRequest, m.DocumentRequest.status != "Cancelled")],
             "documents": [pick(x, "id", "name", "category", "size", "created_at", "version") for x in q(m.Document, m.Document.latest.is_(True), m.Document.archived.is_(False), or_(m.Document.shared.is_(True), m.Document.created_by == ctx.user.id))],
             "compliance": [pick(x, "id", "name", "category", "period", "due_on", "status", "filing_ref", "filed_on", "overdue") for x in sorted(q(m.Obligation, m.Obligation.status != "Not Applicable"), key=lambda o: (o.status in DONE_OBLIGATION, o.due_on))],
-            "engagements": [pick(x, "id", "ref", "title", "category", "financial_year", "status", "target_on") for x in q(m.Engagement, m.Engagement.status.not_in(["Draft", "Cancelled"]))],
+            "engagements": [pick(x, "id", "ref", "title", "category", "financial_year", "status", "target_on", "letter_doc_id", "client_confirmed", "client_confirmed_at") for x in q(m.Engagement, m.Engagement.status.not_in(["Draft", "Cancelled"]))],
             "invoices": [pick(x, "id", "number", "service", "issue_date", "due_on", "total", "paid", "balance", "status", "overdue", "items", "subtotal", "tax", "tax_rate") for x in q(m.Invoice, m.Invoice.status.in_(["Issued", "Part paid", "Paid"]))],
             "messages": [{"id": x.id, "body": x.body, "from_client": x.from_client, "user": n, "created_at": out(x)["created_at"]} for x, n in msgs]}
 
