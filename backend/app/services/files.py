@@ -48,12 +48,36 @@ def read_upload(f: UploadFile, allowed=None) -> tuple[str, bytes]:
     return name, data
 
 
+def _db_save(key: str, enc: bytes):
+    try:
+        from sqlalchemy import text
+        from ..db import engine
+        with engine.begin() as conn:
+            conn.execute(text("CREATE TABLE IF NOT EXISTS file_blobs (key VARCHAR(200) PRIMARY KEY, data BYTEA NOT NULL)"))
+            conn.execute(text("INSERT INTO file_blobs (key, data) VALUES (:k, :d) ON CONFLICT (key) DO NOTHING"), {"k": key, "d": enc})
+    except Exception:
+        pass
+
+
+def _db_read(key: str) -> bytes | None:
+    try:
+        from sqlalchemy import text
+        from ..db import engine
+        with engine.connect() as conn:
+            row = conn.execute(text("SELECT data FROM file_blobs WHERE key = :k"), {"k": key}).scalar()
+            return bytes(row) if row is not None else None
+    except Exception:
+        return None
+
+
 def save(tenant_id: str, data: bytes) -> tuple[str, str]:
     key = f"{tenant_id}/{uuid.uuid4().hex}"
     path = STORE / key
     path.parent.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256(data).hexdigest()
-    path.write_bytes(crypto.encrypt_bytes(data))
+    enc = crypto.encrypt_bytes(data)
+    path.write_bytes(enc)
+    _db_save(key, enc)
     return key, digest
 
 
@@ -65,7 +89,13 @@ def path_of(key: str):
 
 
 def read_bytes(key: str) -> bytes:
-    return crypto.decrypt_bytes(path_of(key).read_bytes())
+    p = (STORE / key).resolve()
+    if p.is_relative_to(STORE.resolve()) and p.exists():
+        return crypto.decrypt_bytes(p.read_bytes())
+    raw = _db_read(key)
+    if raw is not None:
+        return crypto.decrypt_bytes(raw)
+    raise HTTPException(404, "The stored file is missing.")
 
 
 def extract_text(name: str, data: bytes) -> tuple[str, str]:
